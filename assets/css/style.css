@@ -43,7 +43,8 @@ h1,h2{text-wrap:balance}
 .work:hover{opacity:1}
 @media(hover:hover) and (pointer:fine){.work:hover .thumb img,.work:hover .thumb video{transform:scale(1.03)}}
 .work h2{font-weight:500;font-size:16px;margin:16px 0 10px;letter-spacing:-.015em}
-.tag{display:inline-block;border:1px solid var(--ink);border-radius:3px;padding:3px 7px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin:0 6px 10px 0}
+.tag{display:inline-flex;align-items:center;gap:7px;background:#efefef;border-radius:999px;padding:6px 12px 6px 9px;font-size:13px;line-height:1;letter-spacing:-.005em;margin:0 6px 8px 0;white-space:nowrap}
+.tag .px{width:18px;height:18px;flex:none;fill:currentColor;shape-rendering:crispEdges}
 .work p{max-width:32em;line-height:1.35;color:#222}
 
 /* text pages */
@@ -166,7 +167,9 @@ a.block:hover{opacity:1}a.block:hover .note{opacity:1}
 .work,.p{transition:transform .16s var(--ease-out)}
 .work:active,.p:active{transform:scale(.985)}
 .tag{transition:background-color .15s ease,color .15s ease}
-@media(hover:hover) and (pointer:fine){a.work:hover .tag{background:var(--ink);color:var(--bg)}}
+/* hovering a card re-prints its tag icons, row by row */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){a.work:hover .tag .px rect{animation:px-print 1ms var(--d) both}}
+@keyframes px-print{from{opacity:0}}
 
 /* cross-page: header holds still, the rest resolves */
 @view-transition{navigation:auto}
@@ -201,7 +204,7 @@ a.block:hover{opacity:1}a.block:hover .note{opacity:1}
 .work[hidden]{display:none}
 .tag-filter{display:flex;gap:16px;align-items:center;padding:0 var(--pad) 28px;font-size:var(--small)}
 .tag-filter[hidden]{display:none}
-.tag-filter b{font-weight:500;text-transform:uppercase;letter-spacing:.04em;font-size:11px;border:1px solid var(--ink);border-radius:3px;padding:3px 7px;margin-left:4px}
+.tag-filter b{font-weight:500;text-transform:capitalize;background:#efefef;border-radius:999px;padding:5px 11px;margin-left:4px}
 .tag-filter button{font:inherit;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
 .tag-filter button:hover{color:var(--ink)}
 
@@ -315,3 +318,8 @@ a.block{display:block}
 .wlaptop .block img{height:100%;object-fit:cover}
 .proj .block.w-last img{height:clamp(420px,62vw,780px);object-fit:contain}
 @media(max-width:700px){.wlaptop{grid-template-columns:1fr}}
+
+/* distill: a card's picture breaks into pixels that assemble the project's mark */
+.thumb.distill{position:relative}
+.thumb.distill canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:2}
+.work:hover .thumb.distill img,.work:hover .thumb.distill video{transform:none}

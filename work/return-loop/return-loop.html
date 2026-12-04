@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Return Loop, an independent interaction design case study by Keyaa Kapadia about returning shared campus equipment.">
+<title>Return Loop · Keyaa Kapadia</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<link rel="stylesheet" href="return-loop.css">
+<script src="return-loop.js" defer></script>
+</head>
+<body>
+<header class="nav"><a href="../../index.html">Keyaa Kapadia</a><div class="links"><a href="../../index.html#work" class="on">Work</a><a href="../../play/play.html">Playground</a><a href="../../about/about.html">About</a></div><div class="last"><a href="../../resume/resume.html">Resume</a>, <a href="https://www.linkedin.com/in/keyaa-kapadia-188619aa/" target="_blank" rel="noopener">LinkedIn</a></div></header>
+<main class="rl">
+  <header class="rl-intro">
+    <p class="rl-label">Independent concept · Interaction design · 2026</p>
+    <h1>Return Loop<span>.</span></h1>
+    <p class="rl-deck">A clearer way to bring shared equipment back.</p>
+    <a class="rl-link" href="#prototype">Try the prototype</a>
+  </header>
+
+  <figure class="rl-cover">
+    <img src="kit.jpg" alt="Concept image of a camera kit laid out in a hard-shell case on a cobalt blue workbench" fetchpriority="high">
+    <div class="rl-ticket" aria-hidden="true"><span>RETURN LOOP / LOAN RECEIPT</span><strong>Camera kit</strong><span>CK–014</span><div class="rl-barcode"></div><span>CHECKED OUT · 4 COMPONENTS</span></div>
+  </figure>
+
+  <section class="rl-section rl-split" id="context">
+    <div><p class="rl-label">Context</p><h2>When is a kit really back?</h2></div>
+    <div class="rl-copy"><p>After a shoot, a borrower packs up a camera, a spare battery, a charger, and a cable. At the checkout desk, someone still needs to verify that the whole kit came back before it can go out again.</p>
+    <p>Drawing on my experience at Tool Checkout at Parsons, I designed an independent concept around that handoff. The student gets a visual packing list. The desk gets a verification view. Both can see what still needs attention.</p>
+    <dl class="rl-meta"><div><dt>Role</dt><dd>Interaction design, visual design, prototyping</dd></div><div><dt>Scope</dt><dd>One kit, from pickup to verified return</dd></div></dl></div>
+  </section>
+
+  <section class="rl-section" id="journey">
+    <p class="rl-label">Scenario &amp; journey</p><h2>From the last shot to the next loan.</h2>
+    <p class="rl-note">A storyboard of the proposed workflow.</p>
+    <div class="rl-journey">
+      <article><div class="rl-sketch receipt" aria-hidden="true"><i></i></div><h3>Pick up</h3><p>Student opens a loan receipt with a due time and kit inventory.</p><p class="rl-staff">Desk · Issues the kit</p></article>
+      <article><div class="rl-sketch checklist" aria-hidden="true"><i></i></div><h3>Pack up</h3><p>Student checks the case against a visual list of components.</p><p class="rl-staff">Desk · Loan stays open</p></article>
+      <article><div class="rl-sketch tray" aria-hidden="true"><i></i></div><h3>Hand over</h3><p>Student drops off the case and sees that verification is pending.</p><p class="rl-staff">Desk · Logs drop-off</p></article>
+      <article><div class="rl-sketch checkmark" aria-hidden="true"><i></i></div><h3>Confirm</h3><p>Student receives a cleared receipt or sees the item still due.</p><p class="rl-staff">Desk · Confirms or flags an item</p></article>
+    </div>
+  </section>
+
+  <section class="rl-section rl-research" id="research">
+    <div class="rl-split"><div><p class="rl-label">Research plan</p><h2>Start at the desk.</h2></div>
+    <div class="rl-copy"><p>Observe how students and staff identify parts during pickup and return. Ask each person to walk through the last time they were unsure whether a kit was complete.</p><p>Then give participants a kit with one accessory missing. Compare a text list with an annotated photo, vary which version they see first, and record whether they identify the missing item unaided. Ask both roles to explain what “Awaiting verification” means.</p><p class="rl-note">Fieldwork and usability testing are planned. The scenario and design rationale on this page describe the concept.</p></div></div>
+    <figure><img src="texture.jpg" alt="Close-up concept image of the hard case's textured shell and foam lining" loading="lazy"><figcaption>Material study · Generated concept imagery</figcaption></figure>
+  </section>
+
+  <section class="rl-section" id="explorations">
+    <p class="rl-label">Annotated wireframes</p><h2>Two ways to check the same kit.</h2>
+    <div class="rl-options">
+      <figure><div class="rl-wire"><span>Kit CK–014</span><strong>Pack your kit</strong><ul><li>Camera and lens</li><li>Spare battery</li><li>Battery charger</li><li>USB cable</li></ul></div><figcaption><strong>Text checklist</strong> · A compact list for borrowers who recognize the names of all four components.</figcaption></figure>
+      <figure><div class="rl-wire"><span>Kit CK–014</span><strong>Pack your kit</strong><img src="kit.jpg" alt="" loading="lazy"><ul><li>Camera and lens</li><li>Spare battery <em>View detail</em></li><li>Battery charger</li><li>USB cable</li></ul></div><figcaption><strong>Photo-led checklist</strong> · A kit overview plus expandable details for unfamiliar accessories. This is the direction used in the prototype.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="rl-proto" id="prototype">
+    <div class="rl-split"><div><p class="rl-label">Interactive prototype</p><h2>Try both sides of the handoff.</h2></div>
+    <p>Check the pieces you packed, then log the handoff in the desk view. Flag the spare battery to see how the student finds out what’s still due, or verify the kit to close the loan.</p></div>
+    <noscript><p>Enable JavaScript to try the interactive prototype. The workflow is also described in the interaction specification below.</p></noscript>
+    <div class="rl-devices">
+      <article class="rl-device rl-phone" aria-label="Student view">
+        <p class="rl-label">Student · Loan CK–014</p>
+        <h3>Camera kit</h3>
+        <p id="student-status" class="rl-status" data-state="loan" role="status">Checked out</p>
+        <p id="student-message" aria-live="polite">Due Friday at 3:00 PM · Tool Checkout</p>
+        <fieldset id="packing"><legend>Pack your kit <span id="packed-count">0 of 4 packed</span></legend>
+          <label><input type="checkbox"> Camera and lens</label>
+          <label><input type="checkbox"> Spare battery</label>
+          <label><input type="checkbox"> Battery charger</label>
+          <label><input type="checkbox"> USB cable</label>
+        </fieldset>
+        <details><summary>Identify the spare battery</summary><img src="battery.jpg" loading="lazy" alt="Close-up of the rectangular spare battery in its foam slot"><p>Look for the small rectangular battery that sits separately from the charger.</p></details>
+      </article>
+      <article class="rl-device rl-desk" aria-label="Checkout desk view">
+        <p class="rl-label">Checkout desk · Demo console</p>
+        <h3>Verify loan</h3>
+        <div class="rl-desk-row"><strong>CK–014</strong><span>Camera kit</span></div>
+        <p id="desk-message" role="status">Log the drop-off when the case reaches the desk.</p>
+        <div class="rl-actions"><button type="button" id="dropoff">Log drop-off</button><button type="button" id="flag" disabled>Flag spare battery</button><button type="button" id="verify" disabled>Verify complete kit</button></div>
+        <button type="button" id="reset" class="rl-reset">Reset demo</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="rl-section" id="specification">
+    <p class="rl-label">Interaction specification</p><h2>Who can change the return status?</h2>
+    <div class="rl-spec"><table><thead><tr><th scope="col">Loan status</th><th scope="col">Trigger</th><th scope="col">What the student sees</th></tr></thead><tbody>
+      <tr><th scope="row">Checked out</th><td>Desk issues the kit.</td><td>Due time, location, and a personal packing list.</td></tr>
+      <tr><th scope="row">Awaiting verification</th><td>Desk logs physical drop-off.</td><td>Acknowledgment that the case reached the desk.</td></tr>
+      <tr><th scope="row">Item still due</th><td>Desk flags a missing component.</td><td>The exact item and instructions for bringing it back.</td></tr>
+      <tr><th scope="row">Return complete</th><td>Desk verifies every component.</td><td>A cleared receipt. The kit can go out again.</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="rl-section rl-split rl-end">
+    <div><p class="rl-label">Reflection</p><h2>Test it on a busy shift.</h2></div>
+    <div class="rl-copy"><p>The packing list and the return receipt capture different events. A student can check every item on their phone and still leave a battery behind. The desk owns the confirmation, and both people see the same loan status.</p><p>A pilot would test whether logging drop-off and verification separately fits the pace of a busy checkout shift. If identifying parts proves difficult, I’d also compare the photo guide with a simulated camera overlay that points to the battery’s compartment.</p><p class="rl-note">Independent concept by Keyaa Kapadia. Equipment imagery is generated. The demo uses fictional loan data.</p><a class="rl-link" href="../../index.html#work">Back to selected work</a></div>
+  </section>
+</main>
+</body>
+</html>
