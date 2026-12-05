@@ -18,7 +18,9 @@
     bar.hidden=!tag;
     if(tag){
       bar.innerHTML='<span>Showing <b></b> · '+n+' project'+(n==1?'':'s')+'</span><button type="button">Clear ✕</button>';
-      bar.querySelector('b').textContent=tag;
+      var label=tag;
+      [].some.call(works.querySelectorAll('.tag'),function(t){if(norm(t.textContent)===tag){label=t.textContent.trim();return true}});
+      bar.querySelector('b').textContent=label;
       bar.querySelector('button').onclick=function(){history.replaceState(null,'',location.pathname+'#work');apply('')};
     }
   }
@@ -61,14 +63,23 @@
     tee:['..##.##..','.#..#..#.','#.......#','##.....##','..#...#..','..#...#..','..#...#..','..#####..','.........'],
     tree:['...###...','...###...','....#....','.#######.','.#.....#.','###...###','###...###','.........','.........'],
     pencil:['.......#.','......#.#','.....#.#.','....#.#..','...#.#...','..#.#....','.#.#.....','.##......','#........'],
-    dot:['.........','.........','.........','....#....','...###...','....#....','.........','.........','.........']
+    ai:['...#.....','...#.....','..###....','#######..','..###....','...#...#.','...#..###','.......#.','.........'],
+    dot:['.........','.........','.........','....#....','...###...','....#....','.........','.........','.........'],
+    // case-page labels and pills
+    why:['...###...','..#...#..','......#..','.....#...','....#....','....#....','.........','....#....','.........'],
+    did:['....#....','.#.###.#.','..#####..','.###.###.','###...###','.###.###.','..#####..','.#.###.#.','....#....'],
+    learn:['...###...','..#...#..','.#.....#.','.#.....#.','..#...#..','...#.#...','...###...','...###...','....#....'],
+    tools:['.##...##.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.##...##.','.........'],
+    drop:['....#....','...#.#...','..#...#..','.#.....#.','.#.....#.','.#.....#.','..#...#..','...###...','.........'],
+    arrow:['.........','...#####.','......##.','.....#.#.','....#..#.','...#...#.','..#......','.#.......','.........'],
+    back:['.........','.........','..#......','.#.......','#########','.#.......','..#......','.........','.........']
   };
   var MAP={'creative coding':'code','computational design':'code','interaction design':'cursor','data visualization':'chart',
     'brand identity':'spark','visual identity':'eye','web design':'browser','digital design':'monitor','editorial design':'page',
     'zine':'book','campaign design':'megaphone','social art direction':'heart','packaging':'box','packaging design':'box',
     'generative design':'particles','product design':'phone','print design':'printer','poster design':'poster',
     'motion design':'play','visual system':'grid','prototyping':'flow','merchandise':'tee','information architecture':'tree',
-    'illustration':'pencil'};
+    'illustration':'pencil','ai':'ai'};
   var NS='http://www.w3.org/2000/svg';
   function icon(name){
     var svg=document.createElementNS(NS,'svg');
@@ -87,4 +98,10 @@
     if(t.querySelector('svg'))return;
     t.insertBefore(icon(MAP[norm(t.textContent)]||'dot'),t.firstChild);
   });
+  // anything else that asks for one by name: brief labels, the View pill
+  document.querySelectorAll('[data-px]').forEach(function(el){
+    if(el.querySelector('svg.px')||!ICONS[el.dataset.px])return;
+    el.insertBefore(icon(el.dataset.px),el.firstChild);
+  });
+  window.pxIcon=function(name){return icon(ICONS[name]?name:'dot')};
 })();

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "preset", "runtimeExecutable": "node", "runtimeArgs": ["/Users/keyaa/Desktop/portfolio/work/preset/server.js"], "port": 5178 }
+  ]
+}

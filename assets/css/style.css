@@ -323,3 +323,85 @@ a.block{display:block}
 .thumb.distill{position:relative}
 .thumb.distill canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:2}
 .work:hover .thumb.distill img,.work:hover .thumb.distill video{transform:none}
+
+/* case pages: centred head, rounded media, a label | body brief, glass pills
+   (after kendall-wood.io/work/rollup) */
+.proj{--r:12px}
+.case-head{display:flex;flex-direction:column;align-items:center;text-align:center}
+.case-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:clamp(14px,1.4vw,20px)}
+.case-tags .tag{margin:0}
+.proj .case-line{font-weight:500;font-size:clamp(28px,3.4vw,52px);line-height:1.1;letter-spacing:-.035em;max-width:19em}
+.case-name{display:inline-flex;align-items:center;gap:8px;margin-top:clamp(18px,2vw,28px);font-size:15px;font-weight:500;letter-spacing:-.01em}
+.case-name img{width:22px;height:22px;border-radius:5px;flex:none}
+.case-meta{margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted)}
+.case-name+.case-meta{margin-top:10px}
+.case-tags+.case-meta{margin-top:clamp(14px,1.4vw,20px)}
+.case-head+*{margin-top:clamp(28px,3vw,44px)}
+.proj .block,.proj .tx,.proj .feat .thumb{border-radius:var(--r)}
+
+/* pills: View rides along once it reaches the top; Back appears once the header scrolls away */
+.case-view,.case-back{display:flex;align-items:center;gap:7px;width:fit-content;border-radius:999px;font-size:13px;line-height:1;letter-spacing:-.005em;white-space:nowrap}
+.case-view{position:sticky;top:14px;z-index:40;margin:0 auto;padding:7px 13px 7px 14px;background:#efefef;transition:background-color .2s ease,color .2s ease,box-shadow .3s ease}
+.case-view .px{order:2}
+.case-sentinel{display:block;height:1px;margin-bottom:-1px}
+.case-view.stuck,.case-back{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8);box-shadow:inset 0 1px .5px rgba(255,255,255,.9),0 0 0 .5px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.1)}
+.case-back{position:fixed;top:14px;left:14px;z-index:50;padding:9px 14px 9px 11px;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s ease,transform .3s var(--ease-out)}
+.case-back.on{opacity:1;transform:none;pointer-events:auto}
+.case-view .px,.case-back .px,.brief-row h2 .px{width:16px;height:16px;flex:none;fill:currentColor;shape-rendering:crispEdges}
+@media(hover:hover) and (pointer:fine){a.case-view:hover,a.case-back:hover{opacity:1;background:var(--ink);color:var(--bg)}}
+.case-view:active,.case-back:active{transform:scale(.97)}
+
+/* brief: icon label on the left, the story on the right */
+.brief{margin:clamp(16px,2.4vw,36px) 0}
+.brief-row{display:grid;grid-template-columns:1fr 2fr;column-gap:var(--pad);align-items:start;padding:clamp(16px,2.2vw,32px) 0}
+.brief-row h2{display:flex;align-items:center;gap:9px;font-weight:500;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.015em;line-height:1.25;padding-top:.22em;text-wrap:balance}
+.brief-body{font-size:clamp(17px,1.5vw,22px);line-height:1.36;letter-spacing:-.015em;max-width:36em}
+.brief-body p+p{margin-top:.75em}
+.brief-more{justify-self:end;margin-top:8px;font:inherit;font-size:15px;color:var(--muted);background:none;border:0;padding:4px 0;cursor:pointer}
+.brief-more[hidden]{display:none}
+@media(max-width:700px){
+  .brief-row{grid-template-columns:1fr;row-gap:10px}
+  .brief-body:not(.open){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .case-back{top:10px;left:10px}
+}
+
+/* arrivals: blocks below the fold resolve from blur as they scroll in */
+@media(prefers-reduced-motion:no-preference){
+  .rv{opacity:0;filter:blur(14px);transform:translateY(18px);transition:opacity .9s var(--ease-out),filter 1.2s var(--ease-out),transform 1.2s var(--ease-out)}
+  .rv.in{opacity:1;filter:none;transform:none}
+  .brief-row.rv:not(.in) .px rect{opacity:0}
+  .brief-row.rv.in .px rect{animation:px-print 1ms calc(var(--d) + 180ms) both}
+}
+@media print{.rv{opacity:1!important;filter:none!important;transform:none!important}}
+
+/* home hero: each discipline carries its pixel icon, printed in line by line */
+.hero h1 .hw{white-space:nowrap}
+.hero h1 .hw .px{display:inline-block;width:.6em;height:.6em;margin:0 .12em 0 .03em;vertical-align:-.01em;fill:currentColor;shape-rendering:crispEdges}
+@media(prefers-reduced-motion:no-preference){
+  .hero h1 .hw .px rect{animation:px-print 1ms calc(var(--d) + var(--w,350ms)) both}
+  .hero h1 .l:nth-child(2) .hw{--w:600ms}
+  .hero h1 .l:nth-child(3) .hw{--w:850ms}
+  .hero h1 .l:nth-child(4) .hw{--w:1100ms}
+}
+
+/* case chapters: process laid out small on paper, then the outcome at full size */
+.chapter{display:grid;grid-template-columns:1fr 2fr;column-gap:var(--pad);align-items:baseline;margin:clamp(56px,8vw,128px) 0 clamp(18px,2.2vw,32px);padding-top:clamp(12px,1.2vw,16px);border-top:1px solid var(--line)}
+.chapter h2{display:flex;align-items:center;gap:9px;font-weight:500;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.015em;line-height:1.25}
+.chapter h2 .px{width:16px;height:16px;flex:none;fill:currentColor;shape-rendering:crispEdges;align-self:center}
+.chapter p{font-size:clamp(17px,1.5vw,22px);line-height:1.3;letter-spacing:-.015em;color:var(--muted);max-width:30em}
+.desk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(28px,3.2vw,48px) clamp(12px,1.6vw,24px);align-items:start;padding:clamp(18px,3.2vw,52px);background:#f2f2f0;border-radius:var(--r);margin:0 0 var(--pad)}
+.sheet{grid-column:span 12;margin:0;min-width:0}
+.sheet.s3{grid-column:span 3}.sheet.s4{grid-column:span 4}.sheet.s6{grid-column:span 6}.sheet.s8{grid-column:span 8}
+.paper{background:#fff;border-radius:6px;padding:clamp(10px,1.6vw,24px);box-shadow:0 0 0 .5px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05),0 14px 32px -16px rgba(0,0,0,.16)}
+.paper img,.paper video{display:block;width:100%;height:auto}
+.sheet figcaption{display:flex;gap:12px;margin-top:12px;font-size:13px;line-height:1.38;color:var(--muted);max-width:40em}
+.sheet figcaption b{flex:none;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.proj.wired .desk,.proj.wired .paper{border-radius:0}
+@media(max-width:700px){
+  .chapter{grid-template-columns:1fr;row-gap:8px}
+  .sheet.s3,.sheet.s4{grid-column:span 6}.sheet.s6,.sheet.s8{grid-column:span 12}
+}
+@media(prefers-reduced-motion:no-preference){
+  .chapter.rv:not(.in) .px rect{opacity:0}
+  .chapter.rv.in .px rect{animation:px-print 1ms calc(var(--d) + 180ms) both}
+}

@@ -1,0 +1,7 @@
+# everything personal stays on this computer
+node_modules/
+models/
+data/
+exports/
+.env
+.DS_Store

@@ -1,0 +1,20 @@
+/* the interface: same face as the portfolio */
+@font-face{font-family:"Saans";src:url("../fonts/saans-300.woff2") format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Saans";src:url("../fonts/saans-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Saans";src:url("../fonts/saans-500.woff2") format("woff2");font-weight:500;font-display:swap}
+
+/* the carousel faces, bundled so nothing loads from the internet */
+@font-face{font-family:"Raleway";src:url("/vendor/raleway/raleway-latin-300-normal.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Josefin Sans";src:url("/vendor/josefin-sans/josefin-sans-latin-300-normal.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Montserrat";src:url("/vendor/montserrat/montserrat-latin-300-normal.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Montserrat";src:url("/vendor/montserrat/montserrat-latin-700-normal.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Poppins";src:url("/vendor/poppins/poppins-latin-700-normal.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Instrument Serif";src:url("/vendor/instrument-serif/instrument-serif-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Playfair Display";src:url("/vendor/playfair-display/playfair-display-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Cormorant Garamond";src:url("/vendor/cormorant-garamond/cormorant-garamond-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"Instrument Serif";src:url("/vendor/instrument-serif/instrument-serif-latin-400-italic.woff2") format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"Playfair Display";src:url("/vendor/playfair-display/playfair-display-latin-400-italic.woff2") format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"Cormorant Garamond";src:url("/vendor/cormorant-garamond/cormorant-garamond-latin-500-italic.woff2") format("woff2");font-weight:500;font-style:italic}
+@font-face{font-family:"Caveat";src:url("/vendor/caveat/caveat-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"DM Mono";src:url("/vendor/dm-mono/dm-mono-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Nunito";src:url("/vendor/nunito/nunito-latin-400-normal.woff2") format("woff2");font-weight:400}
