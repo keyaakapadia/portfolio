@@ -12,7 +12,7 @@ import { breakLines, fontsReady, ANCHORS, lower, typeOpts, LAYER_KINDS, DATE_FOR
 import { curate, curateBy, CURATIONS, resequence, markFiller, roleOf, strengthOf, timeOf, timeOfDay, slideFor, byDay } from './curate.js';
 import { buildCaption, lintCaption, tidy, loosen, suggestEmoji } from './caption.js';
 import { systemChecks, score } from './checks.js';
-import { topicOf, writeSlides, lineFor, coverIdeas, captionIdeas } from './write.js';
+import { topicOf, writeSlides, lineFor, coverIdeas, captionIdeas, emptySlots } from './write.js';
 import { listFont } from './system.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -616,11 +616,12 @@ export async function openEditor(view, id) {
     const ideas = cover && !(p.cover?.text || '').trim() && p.cover.style !== 'none' ? coverIdeas(p, byId(), E.seed.cover) : [];
     return `<div class="group write"><div class="head"><span class="label">${px('pen')} Write from ${topic ? 'your title' : 'the photos'}</span>${gen ? `<span class="muted small">${gen} written</span>` : ''}</div>
       ${ideas.length ? `<div class="chips">${ideas.map(s => `<button type="button" data-coveridea="${esc(s)}">${esc(s)}</button>`).join('')}<button type="button" data-act="moreideas" title="More ideas">${px('shuffle')}</button></div>` : ''}
-      <p class="help">${topic ? `From “${esc(topic.phrase)}”${topic.vibe ? ` (reads as ${{ trip: 'a trip', celebrate: 'a celebration', food: 'food', friends: 'friends', reminders: 'a list of reminders', self: 'a solo day', season: 'a season' }[topic.vibe]})` : ''} and what’s in each photo.` : 'Give the cover a line or name the post, and the rest follows its voice. Until then, it writes from what’s in each photo.'} Your own words are never replaced.</p>
+      <p class="help">${topic ? `From “${esc(topic.phrase)}”${topic.vibe ? ` (reads as ${{ trip: 'a trip', celebrate: 'a celebration', food: 'food', friends: 'friends', reminders: 'a list of reminders', faves: 'a list of favourites', self: 'a solo day', season: 'a season' }[topic.vibe]})` : ''} and what’s in each photo.` : 'Give the cover a line or name the post, and the rest follows its voice. Until then, it writes from what’s in each photo.'} Your own words are never replaced.</p>
       <div class="seg">
         <button class="pill" type="button" data-act="write" ${p.slides.length < 2 ? 'disabled' : ''}>${px('pen')}${empty ? `Fill ${empty} empty slide${empty > 1 ? 's' : ''}` : 'Nothing empty'}</button>
         ${gen ? `<button class="pill" type="button" data-act="rewrite">${px('shuffle')}Shuffle</button><button class="pill" type="button" data-act="unwrite">Clear written</button>` : ''}
-      </div></div>`;
+      </div>
+      ${p.kind === 'reel' ? '' : `<label class="check small"><input type="checkbox" data-autowrite${p.autowrite !== false ? ' checked' : ''}> Write as I go</label><p class="help">${p.kind === 'list' ? 'Each slide' : 'The caption'} fills in as you name the post or change the cover line.</p>`}</div>`;
   }
 
   function paneSlide() {
@@ -690,6 +691,7 @@ export async function openEditor(view, id) {
       }, { key: 'words' + E.i, redraw: 'main' });
       refreshLines();
       clearTimeout(E.thumbT); E.thumbT = setTimeout(() => { drawThumb(E.i); renderTabs(); if (k === 'cover') { const g = $('.write', pane); if (g) g.outerHTML = writeGroup(true); } }, 500);
+      if (k === 'cover') scheduleAutoWrite();
       return;
     }
     if (t.dataset.l) {
@@ -702,7 +704,7 @@ export async function openEditor(view, id) {
     if (t.dataset.zoom != null) change(p => { p.slides[E.i].crop.zoom = +t.value / 100; }, { key: 'zoom' + E.i, redraw: 'main' });
     if (t.dataset.frag != null) change(p => { p.slides[E.i].frag = t.value; if (p.slides[E.i].gen) p.slides[E.i].gen.frag = false; }, { key: 'frag' + E.i, redraw: 'none' });
     if (t.dataset.c) {
-      change(p => { p.caption[t.dataset.c] = t.value; }, { key: 'c-' + t.dataset.c, redraw: 'caption' });
+      change(p => { p.caption[t.dataset.c] = t.value; if (t.dataset.c === 'line' && p.caption.gen) p.caption.gen.line = false; }, { key: 'c-' + t.dataset.c, redraw: 'caption' });
     }
     if (t.dataset.fragi != null) change(p => { const s = p.slides[+t.dataset.fragi]; s.frag = t.value; if (s.gen) s.gen.frag = false; }, { key: 'fr' + t.dataset.fragi, redraw: 'caption' });
     if (t.dataset.credit != null) {
@@ -728,6 +730,7 @@ export async function openEditor(view, id) {
       if (t.dataset.flag === 'filler') renderStrip();
     }
     if (t.dataset.strict != null) { change(p => { p.strict = t.checked; }); }
+    if (t.dataset.autowrite != null) { change(p => { p.autowrite = t.checked; }, { redraw: 'none' }); if (t.checked) autoWrite(); }
     if (t.dataset.lower != null) { change(p => { p.caption.lower = t.checked; }, { redraw: 'caption' }); }
     if (t.dataset.reel === 'bpm') { renderStrip(); renderPane(); }
   });
@@ -740,8 +743,64 @@ export async function openEditor(view, id) {
       const topic = topicOf(p);
       if (where === 'text' && p.kind !== 'reel' && p.cover.style !== 'none' && !p.cover.text?.trim() && topic) { p.cover.text = topic.phrase; n++; }
       n += writeSlides(p, byId(), { where, seed: E.seed[where], all });
+      const now = topicOf(p);
+      if (now) p.wrote = now.phrase;
     });
     return n;
+  }
+
+  /* Writing as you go. Once the post has a name or a cover line, the rest
+   * fills in its voice: a list post gets words on each slide, a dump gets
+   * its caption (a line per photo when it runs slide by slide, or the one
+   * line). Only empty spots and lines Preset wrote are touched, a spot you
+   * emptied yourself stays empty, and ⌘Z takes it all back. */
+  function autoTargets(p) {
+    const c = p.caption;
+    const t = [];
+    if (p.kind === 'list') t.push('text');
+    else if (c.custom == null && c.mode === 'list') t.push('frag');
+    if (c.custom == null && c.mode === 'oneliner' && (!(c.line || '').trim() || c.gen?.line)) t.push('line');
+    return t;
+  }
+  function autoWrite({ quiet = false } = {}) {
+    const p = E.post;
+    if (E.dead || p.kind === 'reel' || p.autowrite === false || p.slides.length < 2) return 0;
+    const topic = topicOf(p);
+    if (!topic) return 0;
+    const fresh = p.wrote !== topic.phrase; // the name changed since Preset last wrote
+    const todo = autoTargets(p).filter(w => w === 'line'
+      ? !(p.caption.line || '').trim() || fresh
+      : emptySlots(p, w) > 0 || (fresh && p.slides.some(s => s.gen?.[w])));
+    if (!todo.length) return 0;
+    let n = 0, line = false;
+    change(q => {
+      for (const w of todo) {
+        if (w === 'line') {
+          const idea = captionIdeas(q, byId(), E.seed.cap).find(x => x.mode === 'oneliner');
+          if (!idea) continue;
+          q.caption.line = idea.line;
+          q.caption.gen = { ...(q.caption.gen || {}), line: true };
+          if (!(q.caption.emoji || []).length) q.caption.emoji = idea.emoji;
+          line = true;
+        } else n += writeSlides(q, byId(), { where: w, seed: E.seed[w], auto: true });
+      }
+      q.wrote = topic.phrase;
+    }, { key: 'autowrite', redraw: 'none' });
+    // don't pull the cursor out of a box you're typing in
+    const a = document.activeElement;
+    if (pane.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) {
+      renderStrip(); renderTabs(); renderHud(); requestDraw();
+      const g = $('.write', pane); if (g) g.outerHTML = writeGroup(E.i === 0);
+    } else redrawFor('all');
+    if (!quiet && (n || line)) {
+      const what = [n ? `${n} ${p.kind === 'list' ? 'slide' : 'caption line'}${n > 1 ? 's' : ''}` : '', line ? 'a caption' : ''].filter(Boolean).join(' and ');
+      toast(`Wrote ${what} from “${topic.phrase}”. Type over anything, or ⌘Z.`);
+    }
+    return n + line;
+  }
+  function scheduleAutoWrite(ms = 1200) {
+    clearTimeout(E.autoT);
+    E.autoT = setTimeout(() => autoWrite(), ms);
   }
 
   pane.addEventListener('click', async e => {
@@ -782,6 +841,7 @@ export async function openEditor(view, id) {
     if (t.dataset.coveridea) {
       const v = t.dataset.coveridea;
       change(p => { p.cover.text = v; });
+      autoWrite();
       return;
     }
     if (t.dataset.anchor) { change(p => { p.slides[E.i].anchor = t.dataset.anchor; p.slides[E.i].pos = null; }, { redraw: 'slide' }); renderPane(); return; }
@@ -792,12 +852,12 @@ export async function openEditor(view, id) {
       change(() => {}, { redraw: 'all' }); // roles live in the library, not the post; redraw rhythm and checks
       return;
     }
-    if (t.dataset.mode) { change(p => { p.caption.mode = t.dataset.mode; }); return; }
+    if (t.dataset.mode) { change(p => { p.caption.mode = t.dataset.mode; }); autoWrite(); return; }
     if (t.dataset.idea != null) {
       const idea = E.ideas?.[+t.dataset.idea];
       if (!idea) return;
       change(p => {
-        Object.assign(p.caption, { mode: idea.mode, line: idea.line, signoff: idea.signoff, emoji: idea.emoji, custom: null });
+        Object.assign(p.caption, { mode: idea.mode, line: idea.line, signoff: idea.signoff, emoji: idea.emoji, custom: null, gen: { ...(p.caption.gen || {}), line: false } });
         if (idea.mode === 'list') writeSlides(p, byId(), { where: 'frag', seed: E.seed.frag });
       });
       toast(idea.mode === 'list' ? 'Slide by slide, with a line for each photo. Edit any of them.' : 'Caption set. Edit it below.');
@@ -812,7 +872,7 @@ export async function openEditor(view, id) {
     }
     if (t.dataset.starter) {
       const v = t.dataset.starter;
-      change(p => { p.caption.line = v; }, { redraw: 'caption' });
+      change(p => { p.caption.line = v; if (p.caption.gen) p.caption.gen.line = false; }, { redraw: 'caption' });
       const inp = $('[data-c="line"]', pane);
       if (inp) { inp.value = v; inp.focus(); const k = v.indexOf('___'); if (k >= 0) inp.setSelectionRange(k, k + 3); }
       return;
@@ -1131,15 +1191,17 @@ export async function openEditor(view, id) {
     change(p => { p.title = e.target.value; }, { key: 'title', redraw: 'none' });
     clearTimeout(E.titleT);
     E.titleT = setTimeout(() => { if (E.tab === 'slide') { const g = $('.write', pane); if (g) g.outerHTML = writeGroup(E.i === 0); } }, 500);
+    scheduleAutoWrite();
   });
 
   redrawFor('all');
   fit();
   // photos still being read get their roles and text spots as they finish
-  analyzeAll().then(() => { if (!E.dead) redrawFor('all'); });
+  analyzeAll().then(() => { if (!E.dead) { redrawFor('all'); autoWrite(); } });
 
   return () => {
     E.dead = true;
+    clearTimeout(E.autoT);
     ro.disconnect();
     removeEventListener('keydown', onKey);
     removeEventListener('keyup', onKeyUp);

@@ -15,8 +15,9 @@ function rng(seed) {
 
 /* reading the title ------------------------------------------------------ */
 
-const STOP = new Set(`a an the and or but of in on at to for from with without my our your their his her me i we us you this that these those is are was were be been being it its it's by as about into over after before just some all any more most very really so too still again back got get gets made make did do does go went going have had has through what how why when where who which im i'm ur u not no yes ok okay`.split(/\s+/));
-const GENERIC = new Set(`things thing stuff little small day days notes note reminders reminder diary dump photos pics pictures life lately recently moments bits list friendly gentle week weekend month year time part vol volume edition random camera roll`.split(/\s+/));
+const STOP = new Set(`a an the and or but of in on at to for from with without my our your their his her me i we us you this that these those is are was were be been being it its it's by as about into over after before just some all any more most very really so too still again back got get gets made make did do does go went going have had has through what how why when where who which im i'm ur u not no yes ok okay
+liked loved like likes love loves enjoyed done doing making tried try learned learnt saw seen found kept wanted needed want need felt took ate`.split(/\s+/));
+const GENERIC = new Set(`favourite favourites favorite favorites fave faves best top highlights things thing stuff little small day days notes note reminders reminder diary dump photos pics pictures life lately recently moments bits list friendly gentle week weekend month year time part vol volume edition random camera roll`.split(/\s+/));
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const SEASONS = { winter: [11, 0, 1], spring: [2, 3, 4], summer: [5, 6, 7], autumn: [8, 9, 10] };
 const PLACES = new Set(`paris london rome milan venice florence italy tokyo kyoto osaka japan seoul nyc york brooklyn la miami chicago austin sf mumbai bombay delhi goa jaipur bangalore india bali lisbon porto portugal barcelona madrid spain greece athens santorini amsterdam berlin copenhagen prague vienna budapest mexico tulum cdmx dubai toronto montreal iceland maldives thailand bangkok vietnam hanoi france nice provence amalfi positano capri sicily hawaii london scotland ireland dublin istanbul morocco marrakech cairo singapore hongkong taipei sydney melbourne`.split(/\s+/));
@@ -27,6 +28,7 @@ const VIBES = {
   food: /\b(eats|food|foodie|cafe|caf[eé]s|coffee|brunch|dinner|lunch|breakfast|bakery|bakeries|menu|tasting|matcha|pasta|pizza|dessert|sweets|cooking|cooked)\b/,
   friends: /\b(friends?|girls|besties|bestie|crew|gang|squad|sisters?|family|mom|mum|roommates?|love|date night|date|us two|my people)\b/,
   reminders: /\b(reminders?|things that|things to|lessons|rules|tips|ways to|habits|permission|it'?s okay|its ok|notes to self|note to self|list of)\b/,
+  faves: /\b(liked|loved|enjoyed|favou?rites?|faves?|highlights?|best bits|best parts|good bits|best of|recap|wrapped|this week|this month|week in|month in|top \d+|top (three|five|ten))\b/,
   self: /\b(me|solo|alone|reset|spark|healing|slow|soft|quiet|sunday|lately|recently|romanticis\w*|main character|self care|selfcare)\b/,
 };
 
@@ -169,6 +171,12 @@ const VIBE = {
     detail: ['notice the small stuff', 'buy the flowers', 'keep the receipts (the cute ones)', 'write it down', 'make it pretty for no one'],
     food: ['order dessert first', 'eat the good bread', 'drink the water', 'make the fancy coffee at home', 'share ur fries'],
   },
+  faves: {
+    person: ['made the list', 'a highlight, obviously', 'my favourite person in this light', 'would do again', 'top of the list'],
+    place: ['the best part of {day}', 'a favourite corner', 'would go back tomorrow', 'this view, specifically', 'made the list, easily'],
+    detail: ['a small favourite', 'this made my week', 'no notes', 'tiny joys, ranked', 'the little things, again'],
+    food: ['10/10, would eat again', 'best bite of the week', 'still thinking about this', 'the highlight, honestly'],
+  },
   self: {
     person: ['romanticising my own life again', 'a date with myself', 'soft era', 'just me, being me'],
     place: ['a quiet corner of the world', 'nowhere to be'],
@@ -202,12 +210,12 @@ function candidates(f, topic) {
   const add = (list, w, own = false) => list.forEach(t => c.push({ t, w, own }));
   for (const l of f.labels) if (OBJ[l]) add(OBJ[l], l === f.labels[0] ? 4 : 2);
   const vibe = topic?.vibe && VIBE[topic.vibe];
-  if (vibe?.[f.role]) add(vibe[f.role], topic.vibe === 'reminders' ? 14 : 6, true);
+  if (vibe?.[f.role]) add(vibe[f.role], { reminders: 14, faves: 10 }[topic.vibe] || 6, true);
   add(ROLE[f.role] || ROLE.detail, 1.2);
   if (f.tod) add(TOD[f.tod], 0.9);
   for (const [test, list] of LOOKSEE) if (test(f)) add(list, 0.8);
   if (topic?.place) add(KEYED_PLACE, 0.9, true);
-  else if (topic?.key && !['reminders', 'celebrate', 'friends'].includes(topic.vibe)) add(KEYED, 0.6);
+  else if (topic?.key && !['reminders', 'faves', 'celebrate', 'friends'].includes(topic.vibe)) add(KEYED, 0.6);
   return c;
 }
 
@@ -233,10 +241,16 @@ export function lineFor(item, post, { r = Math.random, used = new Set(), prev = 
   return options[options.length - 1].s;
 }
 
+// Empty slides that writing as you go would fill (not ones you cleared yourself)
+export function emptySlots(post, where = 'text') {
+  return post.slides.filter((s, i) => i > 0 && !(s[where] || '').trim() && s.gen?.[where] !== false).length;
+}
+
 // Lines for every slide after the cover. Keeps whatever you typed; only
 // empty slides, and ones Preset wrote before, get new words.
 // where: 'text' (on the slide) or 'frag' (the slide-by-slide caption)
-export function writeSlides(post, byId, { where = 'text', seed = 1, all = false } = {}) {
+// auto: writing as you go, so a slide you emptied yourself stays empty
+export function writeSlides(post, byId, { where = 'text', seed = 1, all = false, auto = false } = {}) {
   const topic = topicOf(post);
   const r = rng(hashStr(post.id + ':' + where + ':' + seed));
   const used = new Set(post.slides.map(s => (s.gen?.[where] ? '' : s[where] || '').trim()).filter(Boolean));
@@ -246,6 +260,7 @@ export function writeSlides(post, byId, { where = 'text', seed = 1, all = false 
     if (i === 0) return;
     const mine = (s[where] || '').trim() && !s.gen?.[where];
     if (mine && !all) { prev = s[where]; return; }
+    if (auto && s.gen?.[where] === false) return;
     // every other slide speaks in the title's voice, so the title carries through
     const line = lineFor(byId[s.photo], post, { r, used, prev, topic, focus: n % 2 === 0 });
     used.add(line);
@@ -285,6 +300,7 @@ const ONE = {
   food: ['a tasting menu of my week', 'ate well, slept well', 'eating my way through {month}', 'the food was the plan'],
   friends: ['my favourite people, my favourite place', 'group chat, but irl', 'friends who feel like home', 'the usual suspects'],
   reminders: ['friendly reminders', 'things that got me through {month}', 'notes for a softer week', 'saving this for a bad day', 'gentle reminders, for u and me'],
+  faves: ['a few favourites', 'the highlights, in no order', 'things that made the list', 'my {month} favourites', 'the good bits, saved', 'top moments, no notes'],
   self: ['romanticising my own life again', 'slow days are good days', 'a date with myself', 'soft era, continued'],
   season: ['{season} things', '{month} was kind', '{season}, softly', 'a {season} diary'],
 };
@@ -293,8 +309,9 @@ const OPEN = {
   reminders: ['friendly reminders', 'a list, for later', 'things i keep coming back to'],
   trip: ['{place}, in order', 'the itinerary, roughly', 'day by day'],
   celebrate: ['the night, in parts', 'how we celebrated'],
+  faves: ['in no order:', 'the highlights:', 'a few favourites:', 'made the list:'],
 };
-const EMOJI = { trip: ['🌴', '🩵'], celebrate: ['🥂', '🎀'], food: ['🍓', '🍝'], friends: ['🥰', '🫶'], reminders: ['🤍', '✨'], self: ['🫧', '✨'], season: ['🍂'], any: ['✨'] };
+const EMOJI = { trip: ['🌴', '🩵'], celebrate: ['🥂', '🎀'], food: ['🍓', '🍝'], friends: ['🥰', '🫶'], reminders: ['🤍', '✨'], faves: ['🤍', '🍒'], self: ['🫧', '✨'], season: ['🍂'], any: ['✨'] };
 const SEASON_EMOJI = { autumn: '🍂', winter: '❄️', spring: '🌷', summer: '☀️' };
 
 // A few whole captions to choose from: one-liners and slide-by-slide.

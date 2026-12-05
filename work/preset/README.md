@@ -13,6 +13,8 @@ npm start        # → http://localhost:5178
 
 Node 20 or newer. No build step.
 
+Or, in Finder, double-click **Open Preset.command** in this folder: it installs on first run, starts Preset and opens it in your browser. Keep its Terminal window open while you use Preset; close it to stop.
+
 ## Connect Google Photos (once)
 
 Google requires every app that reads Photos to have its own OAuth client. The app walks you through it at **/#/setup**; in short:
@@ -51,7 +53,7 @@ Google will say the app isn't verified; for your own testing client that's expec
 - **Grades.** Warm flash, Candlelit, Sun-bleached, Pastel, Dreamy, Mint, Peach, Film, Clean. One per post, applied to every slide.
 - **Words.** 14 local faces (thin sans, serifs and italics, handwritten Caveat, DM Mono, bold), 14 pale and pastel colours plus any colour you pick, lowercase / as typed / upper, 2–4 words a line / up to 6 / your own breaks, plain / soft shadow / a pastel tab behind each line. Words are placed where the slide is quiet. *Keep words readable* turns pale words into a deep shade of the same colour (lilac → plum) when they land somewhere bright.
 - **Add things.** Under the slide: Text, Title, Date, Place, @ Tag, Emoji, Note. Each one is placed for you in a quiet spot clear of everything else; then click it to edit (face, colour, style, size, tilt), drag it, ⌃-scroll to resize, *Lock in place*, *Find a spot* again, or put it on *Every slide* (a date picks up each photo's own date).
-- **Writing from your title.** Name the post or give the cover a line, then *Fill empty slides*: Preset writes a short line for each slide from the title's voice (a trip, a celebration, a list of reminders, a season…) and what's in each photo. It never replaces your own words, *Shuffle* gives another set, and *Clear written* takes them away. All of this runs locally from word banks: no AI service, nothing sent anywhere.
+- **Writing from your title.** Name the post or give the cover a line and the rest fills in as you go: a list post gets a short line on each slide, a dump gets its caption (a line per photo, or the one line). Each line comes from the title's voice (a trip, a celebration, favourites, a list of reminders, a season…) and what's in each photo. Change the name and what Preset wrote follows; your own words are never replaced, a line you emptied stays empty, and `⌘Z` takes it back. *Shuffle* gives another set, *Clear written* takes them away, *Fill empty slides* writes on-photo words for a dump too, and *Write as I go* turns it off. All of this runs locally from word banks: no AI service, nothing sent anywhere.
 - **Caption.** *Ideas* offers whole captions written the same way: one-liners, or slide-by-slide with a line per photo and a sign-off. Or build it yourself: one-liner or slide-by-slide (fragments, `item @brand` credits, sign-off), any emoji, lowercase on by default. Linted live, with Loosen (slang) and Tidy.
 - **Check.** Loose by default: Diary's rules (10–20 slides, morning to night, one filler, lowercase, two emojis) show as suggestions and only real problems count. Turn on *Strict Diary rules* to have them count.
 - **Reels.** A plan, not a video editor: slow vlog for a solo day or fast montage for a trip, with shot durations (on the beat for montages), the hook frame, and audio direction.
