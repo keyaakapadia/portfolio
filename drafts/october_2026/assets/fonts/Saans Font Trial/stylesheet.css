@@ -1,0 +1,156 @@
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-BoldItalic.eot');
+    src: local('Saans TRIAL Bold Italic'), local('SaansTRIAL-BoldItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-BoldItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-BoldItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-BoldItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-BoldItalic.ttf') format('truetype');
+    font-weight: bold;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Heavy.eot');
+    src: local('Saans TRIAL Heavy'), local('SaansTRIAL-Heavy'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Heavy.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Heavy.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Heavy.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Heavy.ttf') format('truetype');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Bold.eot');
+    src: local('Saans TRIAL Bold'), local('SaansTRIAL-Bold'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Bold.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Bold.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Bold.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Bold.ttf') format('truetype');
+    font-weight: bold;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-LightItalic.eot');
+    src: local('Saans TRIAL Light Italic'), local('SaansTRIAL-LightItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-LightItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-LightItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-LightItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-LightItalic.ttf') format('truetype');
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Light.eot');
+    src: local('Saans TRIAL Light'), local('SaansTRIAL-Light'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Light.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Light.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Light.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Light.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-HeavyItalic.eot');
+    src: local('Saans TRIAL Heavy Italic'), local('SaansTRIAL-HeavyItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-HeavyItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-HeavyItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-HeavyItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-HeavyItalic.ttf') format('truetype');
+    font-weight: 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBoldItalic.eot');
+    src: local('Saans TRIAL SemiBold Italic'), local('SaansTRIAL-SemiBoldItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBoldItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBoldItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBoldItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBoldItalic.ttf') format('truetype');
+    font-weight: 600;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-RegularItalic.eot');
+    src: local('Saans TRIAL Regular Italic'), local('SaansTRIAL-RegularItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-RegularItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-RegularItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-RegularItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-RegularItalic.ttf') format('truetype');
+    font-weight: normal;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Regular.eot');
+    src: local('Saans TRIAL Regular'), local('SaansTRIAL-Regular'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Regular.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Regular.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Regular.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBold.eot');
+    src: local('Saans TRIAL SemiBold'), local('SaansTRIAL-SemiBold'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBold.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBold.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBold.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Medium.eot');
+    src: local('Saans TRIAL Medium'), local('SaansTRIAL-Medium'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Medium.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Medium.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Medium.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Saans TRIAL';
+    src: url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-MediumItalic.eot');
+    src: local('Saans TRIAL Medium Italic'), local('SaansTRIAL-MediumItalic'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-MediumItalic.eot?#iefix') format('embedded-opentype'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-MediumItalic.woff2') format('woff2'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-MediumItalic.woff') format('woff'),
+        url('../../../../../assets/fonts/Saans%20Font%20Trial/SaansTRIAL-MediumItalic.ttf') format('truetype');
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
