@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buzzkill</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23111' opacity='.18'/><circle cx='16' cy='16' r='11' fill='%23111' opacity='.4'/><circle cx='16' cy='16' r='6.5' fill='%23111'/></svg>">
+<style>
+  /* Buzzkill: type a word, each letter folds in on itself in halftone.
+     Every letter is a stack of copies; the outer copies are faint dots, the core is solid ink.
+     All copies share one dot grid, so darker layers simply grow the dots underneath them. */
+  @font-face{font-family:"Saans";src:url("../../assets/fonts/Saans Font Trial/SaansTRIAL-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Saans";src:url("../../assets/fonts/Saans Font Trial/SaansTRIAL-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"BuzzHeavy";src:url("../../assets/fonts/Saans Font Trial/SaansTRIAL-Heavy.woff2") format("woff2");font-weight:900;font-display:block}
+
+  :root{
+    --ink:#000;--muted:#6b6b6b;--line:#d9d9d9;--bg:#fff;--chip:#efefef;--wall:#e9e8e4;
+    --font:"Saans","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --ease:cubic-bezier(.23,1,.32,1);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg);-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--font);color:var(--ink);font-size:14px;line-height:1.25;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none;transition:opacity .15s ease}
+  @media(hover:hover) and (pointer:fine){a:hover{opacity:.5}}
+  button,input{font:inherit;color:inherit;touch-action:manipulation}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  [hidden]{display:none!important}
+
+  .bare .panel{display:none} .bare .app{grid-template-columns:1fr!important}
+  html:has(.bare),.bare,.bare .app{background:transparent!important}
+  .bare .stage{padding:0;background:transparent;height:100vh;position:relative} .bare #poster{box-shadow:none!important}
+  .app{display:grid;grid-template-columns:minmax(300px,360px) 1fr;min-height:100svh}
+
+  /* controls */
+  .panel{position:sticky;top:0;height:100svh;overflow-y:auto;padding:28px 32px 32px;display:flex;flex-direction:column;gap:20px;border-right:1px solid var(--line)}
+  .top{display:flex;justify-content:space-between;align-items:baseline}
+  .top a{font-weight:500}
+  .muted{color:var(--muted)}
+  h1{font-weight:500;font-size:48px;line-height:.95;letter-spacing:-.05em;margin-top:18px}
+  .lede{color:var(--muted);line-height:1.35;max-width:30ch;margin-top:12px}
+
+  .field{display:flex;flex-direction:column;gap:10px}
+  .label{color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .label output{color:var(--ink);font-variant-numeric:tabular-nums}
+  .label .lim{font-size:12px;margin-right:8px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.35}
+
+  #text{font-weight:500;font-size:30px;line-height:1.1;letter-spacing:-.035em;border:0;border-bottom:1px solid var(--ink);padding:4px 0 10px;background:none;width:100%;border-radius:0}
+  #text:focus{outline:none}
+  #text:focus-visible{outline:none;border-bottom-width:2px;padding-bottom:9px}
+
+  /* colour */
+  .crow{display:grid;grid-template-columns:28px auto 1fr;align-items:center;gap:12px}
+  .swatch{width:28px;height:28px;border:0;padding:0;border-radius:50%;background:var(--c,#111);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s ease}
+  .swatch:active{transform:scale(.94)}
+  .crow.on .swatch{box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+  .cname{border:0;background:none;padding:4px 0;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;gap:8px;min-width:96px}
+  .crow.on .cname{color:var(--ink)}
+  .caret{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+  .crow.on .caret{transform:translateY(1px) rotate(-135deg)}
+  .hex{min-width:0;font-size:16px;border:0;border-bottom:1px solid var(--line);padding:5px 0;background:none;border-radius:0;transition:border-color .15s ease}
+  .hex:focus{outline:none;border-color:var(--ink)}
+  .hex[aria-invalid=true]{border-color:#c8341f}
+  .hex::placeholder{color:var(--muted);opacity:1}
+
+  .picker{display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;animation:drop .22s var(--ease) both}
+  @keyframes drop{from{opacity:0;transform:translateY(-4px)}}
+  .sv{--hue:0;position:relative;height:136px;border-radius:8px;cursor:crosshair;touch-action:none;
+    background:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,hsl(var(--hue),100%,50%))}
+  .sv i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.3);pointer-events:none}
+  .presets{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .presets button{aspect-ratio:1;border:0;padding:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);cursor:pointer;transition:transform .12s var(--ease)}
+  .presets button[aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+  .presets button:active{transform:scale(.9)}
+  .pick-foot{display:flex;gap:6px;justify-content:flex-end}
+
+  /* sliders: the solid part of the track is what you can use, the dotted part is past the limit */
+  .sliders{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px}
+  input[type=range]{--f:1;-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:1px;background:linear-gradient(to right,var(--ink) calc(7px + (100% - 14px) * var(--f)),transparent 0),repeating-linear-gradient(to right,#b9b9b9 0 2px,transparent 2px 5px)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:-6.5px;transition:transform .15s var(--ease)}
+  input[type=range]:active::-webkit-slider-thumb{transform:scale(1.3)}
+  input[type=range]::-moz-range-track{height:1px;background:linear-gradient(to right,var(--ink) calc(7px + (100% - 14px) * var(--f)),transparent 0),repeating-linear-gradient(to right,#b9b9b9 0 2px,transparent 2px 5px)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+  input[type=range]:focus{outline:none}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+  .picker input.hue{height:16px}
+  .picker input.hue::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)}
+  .picker input.hue::-webkit-slider-thumb{width:16px;height:16px;margin-top:-3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.3)}
+  .picker input.hue::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)}
+  .picker input.hue::-moz-range-thumb{width:16px;height:16px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.3)}
+
+  .opt{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .seg{display:flex;gap:6px}
+  .chip{border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease,transform .12s var(--ease)}
+  .chip[aria-pressed=true]{background:var(--ink);color:#fff}
+  .chip:active{transform:scale(.96)}
+  .chip.sm{padding:5px 11px;font-size:13px}
+  @media(hover:hover) and (pointer:fine){.chip:not([aria-pressed=true]):hover{background:#e2e2e2}}
+
+  .actions{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+  .btn.rec{display:flex;align-items:center;gap:8px}
+  .btn.rec i{width:9px;height:9px;border-radius:50%;background:#e5372b;flex:none}
+  .btn.rec[aria-pressed=true]{background:#e5372b;color:#fff}.btn.rec[aria-pressed=true] i{background:#fff;border-radius:2px;animation:recblink 1s steps(2) infinite}
+  @keyframes recblink{50%{opacity:.3}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-size:13px;z-index:60;transition:opacity .2s ease,transform .25s var(--ease);pointer-events:none;max-width:90vw}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .recbox{position:fixed;inset:0;z-index:50;background:rgba(17,17,17,.45);display:grid;place-items:center;padding:24px}
+  .recbox[hidden]{display:none}
+  .recsheet{background:#fff;border-radius:18px;padding:20px;width:min(560px,100%);display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .rechead{display:flex;justify-content:space-between;align-items:baseline}.rechead span{color:#888;font-size:13px}
+  .recsheet video{width:100%;max-height:60vh;object-fit:contain;background:#eee;border-radius:10px}
+  .recbtns{display:flex;gap:8px}
+  .btn{border:0;border-radius:999px;padding:14px 20px;cursor:pointer;font-weight:500;background:var(--chip);transition:background-color .15s ease,transform .12s var(--ease),opacity .15s ease}
+  .btn.primary{flex:1;background:var(--ink);color:#fff}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5;cursor:progress}
+  @media(hover:hover) and (pointer:fine){.btn:not(.primary):hover{background:#e2e2e2}.btn.primary:hover{background:#333}}
+
+  /* poster */
+  .stage{position:sticky;top:0;height:100svh;display:grid;place-items:center;background:var(--wall);padding:clamp(20px,4vw,56px);overflow:hidden}
+  #poster{display:block;background-color:#fff;
+    background-image:linear-gradient(45deg,#ececec 25%,transparent 25%,transparent 75%,#ececec 75%),linear-gradient(45deg,#ececec 25%,transparent 25%,transparent 75%,#ececec 75%);
+    background-size:16px 16px;background-position:0 0,8px 8px;
+    box-shadow:0 1px 2px rgba(0,0,0,.06),0 24px 60px -24px rgba(0,0,0,.28)}
+
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr}
+    .stage{position:relative;height:auto;order:-1;padding:20px}
+    .panel{position:static;height:auto;overflow:visible;border-right:0;padding:24px 20px 32px}
+    h1{margin-top:8px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <nav class="top"><a href="buzzkill.html#identity">← Buzzkill</a><span class="muted">Type tool</span></nav>
+    <div>
+      <h1>Buzzkill</h1>
+      <p class="lede">Type a word. Each letter folds in on itself, layer by layer, in halftone dots.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="text">Type</label>
+      <input id="text" value="BUZZ KILL" maxlength="240" spellcheck="false" autocomplete="off" autocapitalize="characters">
+      <div class="opt"><p class="hint">Words flow onto rows to keep letters as big as they can be.</p><button class="chip sm" id="specimen" type="button">Specimen</button></div>
+    </div>
+
+    <div class="field">
+      <div class="opt"><span class="label">Style</span><div class="seg" role="group" aria-label="Style" data-key="style"><button class="chip" type="button" data-v="normal">Normal</button><button class="chip" type="button" data-v="variable">Variable</button></div></div>
+      <p class="hint" id="styleHint"></p>
+    </div>
+
+    <div class="field">
+      <div class="label"><span>Colour</span><span class="seg"><button class="chip sm" id="swap" type="button">Swap</button><button class="chip sm" id="bw" type="button">B&amp;W</button></span></div>
+      <div class="crow" data-key="ink">
+        <button class="swatch" type="button" aria-label="Open the type colour picker" aria-controls="picker" aria-expanded="false"></button>
+        <button class="cname" type="button" aria-controls="picker" aria-expanded="false">Type<span class="caret" aria-hidden="true"></span></button>
+        <input class="hex" aria-label="Type colour, hex code" maxlength="7" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="crow" data-key="bg">
+        <button class="swatch" type="button" aria-label="Open the background colour picker" aria-controls="picker" aria-expanded="false"></button>
+        <button class="cname" type="button" aria-controls="picker" aria-expanded="false">Background<span class="caret" aria-hidden="true"></span></button>
+        <input class="hex" aria-label="Background colour, hex code" maxlength="7" placeholder="Auto" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="picker" id="picker" hidden>
+        <div class="sv" id="sv" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="svDot"></i></div>
+        <input type="range" class="hue" id="hue" min="0" max="359" value="0" aria-label="Hue">
+        <div class="presets" id="presets" role="group" aria-label="Preset colours"></div>
+        <div class="pick-foot">
+          <button class="chip sm" id="eyedrop" type="button" hidden>Eyedropper</button>
+          <button class="chip sm" id="autoBg" type="button" hidden>Auto background</button>
+          <button class="chip sm" id="donePick" type="button">Done</button>
+        </div>
+      </div>
+      <p class="hint">Click a swatch to pick a colour, or type a hex code. An empty background is tinted from the type.</p>
+    </div>
+
+    <div class="field">
+      <div class="sliders">
+        <div class="field"><div class="label"><label for="layers">Layers</label><span><span class="lim" id="layersLim"></span><output for="layers"></output></span></div><input type="range" id="layers" min="3" max="20" value="9"></div>
+        <div class="field"><div class="label"><label for="twist">Twist</label><span><span class="lim" id="twistLim"></span><output for="twist"></output></span></div><input type="range" id="twist" min="0" max="100" value="65"></div>
+        <div class="field"><div class="label"><label for="depth">Depth</label><span><span class="lim" id="depthLim"></span><output for="depth"></output></span></div><input type="range" id="depth" min="0" max="100" value="70"></div>
+        <div class="field"><div class="label"><label for="grain">Dot size</label><span><span class="lim" id="grainLim"></span><output for="grain"></output></span></div><input type="range" id="grain" min="0" max="100" value="58"></div>
+      </div>
+      <p class="hint">Each slider stops where the poster would break. The dotted part of a track is past the limit; limits move as you change the other settings.</p>
+    </div>
+
+    <div class="opt"><span class="label">Dot</span><div class="seg" role="group" aria-label="Dot shape" data-key="shape"><button class="chip" type="button" data-v="square">Square</button><button class="chip" type="button" data-v="round">Round</button></div></div>
+    <div class="opt"><span class="label">Format</span><div class="seg" role="group" aria-label="Format" data-key="format"><button class="chip" type="button" data-v="tall">Tall</button><button class="chip" type="button" data-v="square">Square</button><button class="chip" type="button" data-v="wide">Wide</button></div></div>
+    <div class="opt"><span class="label">Paper</span><div class="seg" role="group" aria-label="Paper" data-key="paper"><button class="chip" type="button" data-v="grid">Grid</button><button class="chip" type="button" data-v="plain">Plain</button><button class="chip" type="button" data-v="clear">Clear</button></div></div>
+
+    <div class="actions">
+      <button class="btn" id="shuffle" type="button">Shuffle</button>
+      <button class="btn rec" id="rec" type="button" aria-pressed="false"><i></i><span>Record poster</span></button>
+      <button class="btn primary" id="save" type="button">Download PNG</button>
+    </div>
+    <div class="opt"><p class="hint" id="recWhere">Recordings save to a folder you pick once.</p><button class="chip sm" id="recFolder" type="button">Pick folder</button></div>
+  </aside>
+
+  <main class="stage" id="stage"><canvas id="poster" role="img" aria-label="Poster"></canvas></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="recbox" id="recbox" hidden><div class="recsheet" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <div class="rechead"><b id="recTitle">Your recording</b><span id="recInfo"></span></div>
+    <video id="recVideo" muted loop autoplay playsinline></video>
+    <p class="hint" id="recNote">Save it both ways and pick the one that looks best in your portfolio.</p>
+    <div class="recbtns"><button class="btn" id="recDiscard" type="button">Discard</button><button class="btn" id="recGif" type="button">Save GIF</button><button class="btn primary" id="recMp4" type="button">Save MP4</button></div>
+  </div></div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('poster'), ctx = canvas.getContext('2d');
+  const stage = $('stage'), textIn = $('text');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const narrow = matchMedia('(max-width: 860px)');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  const FAMILY = '"BuzzHeavy", "Helvetica Neue", "Arial Black", Arial, sans-serif';
+  const font = px => `900 ${px}px ${FAMILY}`;
+  const RATIO = { tall: 1 / Math.SQRT2, square: 1, wide: Math.SQRT2 };
+  const EXPORT = { tall: [2480, 3508], square: [3000, 3000], wide: [3508, 2480] }; // A4 at 300dpi
+  const MAXROT = 1.15;   // radians of twist at the core, at Twist 100
+  const DUR = 1100;      // how long a letter takes to fold in
+  const DEF_INK = '#111111', DEF_PAPER = '#f4f3ef';
+  // ?text=…&ink=…&bg=…&style=…&format=…&bare : open with these settings (bare hides the panel)
+  const Q = new URLSearchParams(location.search);
+  if (Q.has('text')) textIn.value = Q.get('text');
+  if (Q.has('bare')) document.body.classList.add('bare');
+  const st = { text: textIn.value, ink: DEF_INK, bg: null, style: 'normal', shape: 'square', format: 'tall', paper: 'grid', seed: 20 };
+  if (Q.has('ink')) st.ink = '#' + Q.get('ink');
+  if (Q.has('bg')) st.bg = '#' + Q.get('bg');
+  for (const k of ['style', 'format', 'paper', 'shape']) if (Q.has(k)) st[k] = Q.get(k);
+  if (Q.has('seed')) st.seed = +Q.get('seed');
+
+  /* sliders: what you asked for (want), the most the poster allows (lim), and what is used (eff) */
+  const RANGE = { layers: [3, 20], twist: [0, 100], depth: [0, 100], grain: [0, 100] };
+  const want = { layers: 9, twist: 65, depth: 70, grain: 58 };
+  const lim = { layers: 20, twist: 100, depth: 100, grain: 100 };
+  const eff = { ...want };
+
+  /* colour */
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const hex = a => '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * t)); };
+  function palette() {
+    const ink = st.ink;
+    const paper = st.bg || (ink === DEF_INK ? DEF_PAPER : mix('#fbfaf8', ink, .06)); // empty background = a tint of the type colour
+    return { ink, paper, grid: mix(paper, ink, .05) };
+  }
+  function parseHex(v, allowShort) {
+    v = v.trim().replace(/^#/, '');
+    if (allowShort && /^[0-9a-f]{3}$/i.test(v)) v = [...v].map(c => c + c).join('');
+    return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : null;
+  }
+  function hexToHsv(h) {
+    const [r, g, b] = rgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hh = 0;
+    if (d) { hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; }
+    return { h: hh, s: mx ? d / mx : 0, v: mx };
+  }
+  function hsvToHex({ h, s, v }) {
+    const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return hex([f(5), f(3), f(1)].map(x => x * 255));
+  }
+
+  /* seeded randomness, so a letter keeps its shape until you shuffle */
+  function hash(a, b, c) { let h = 2166136261 ^ a; h = Math.imul(h ^ b, 16777619); h = Math.imul(h ^ c, 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return (h ^ h >>> 16) >>> 0; }
+  function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function params(seed, i, ch) {
+    const r = rng(hash(seed, i, ch.codePointAt(0)));
+    const calm = r() < .15; // a few letters barely turn
+    const a = r() * Math.PI * 2, m = .25 + .75 * r(), q = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+    return {
+      rot: calm ? (r() - .5) * .1 : (r() < .5 ? -1 : 1) * (.35 + .65 * r()),
+      dj: r() * 2 - 1,
+      curve: .75 + r() * .7,
+      mx: Math.cos(a) / q * m, my: Math.sin(a) / q * m, // this letter's own spot, for Mixed
+    };
+  }
+
+  /* glyph metrics */
+  const meas = document.createElement('canvas').getContext('2d');
+  let metricCache = new Map();
+  function metrics(ch) {
+    let m = metricCache.get(ch);
+    if (!m) {
+      meas.font = font(100);
+      const t = meas.measureText(ch);
+      m = { l: t.actualBoundingBoxLeft, r: t.actualBoundingBoxRight, a: t.actualBoundingBoxAscent, d: t.actualBoundingBoxDescent };
+      metricCache.set(ch, m);
+    }
+    return m;
+  }
+
+  /* grid: each word starts a row; long words wrap into even rows; pick the columns that give the biggest letters */
+  function layout(text, W, H) {
+    const words = text.trim().split(/\s+/).filter(Boolean).map(w => Array.from(w));
+    const n = words.reduce((s, w) => s + w.length, 0);
+    if (!n) return null;
+    let gh = .5;
+    for (const w of words) for (const ch of w) { const m = metrics(ch); gh = Math.max(gh, (m.a + m.d) / 100); }
+    const margin = Math.min(W, H) * .06, iw = W - 2 * margin, ih = H - 2 * margin;
+    // set like real type: each letter as wide as itself (plus a little air), words a space apart, lines broken to fit
+    const TRACK = .16, SPACE = .42, LEAD = 1.18;
+    const adv = ch => { const m = metrics(ch); return (m.l + m.r) / 100 + TRACK; };
+    const wordW = w => w.reduce((s, ch) => s + adv(ch), 0);
+    const total = words.reduce((s, w) => s + wordW(w), 0) + SPACE * (words.length - 1);
+    const breakLines = maxW => {
+      const lines = []; let line = [], lw = 0;
+      const push = () => { if (line.length) lines.push({ items: line, w: lw }); line = []; lw = 0; };
+      for (const w of words) {
+        let ww = wordW(w);
+        if (ww > maxW) { // too long for any line: split it evenly
+          const k = Math.ceil(ww / maxW), base = Math.floor(w.length / k), extra = w.length % k;
+          push(); // split evenly so no letter ends up alone on the last line
+          for (let j = 0, p = 0; j < k; j++) { const len = base + (j < extra ? 1 : 0), part = w.slice(p, p + len); p += len; line = part.map(ch => ({ ch })); lw = wordW(part); push(); }
+          continue;
+        }
+        if (line.length && lw + SPACE + ww > maxW) push();
+        if (line.length) { line.push({ gap: SPACE }); lw += SPACE; }
+        for (const ch of w) line.push({ ch });
+        lw += ww;
+      }
+      push();
+      return lines;
+    };
+    let best = null;
+    for (let r = 1; r <= n; r++) {
+      const lines = breakLines(Math.max(total / r, ...words.map(w => Math.min(wordW(w), total / r))) * 1.0001);
+      const mw = Math.max(...lines.map(l => l.w)), F = Math.min(iw / mw, ih / (lines.length * gh * LEAD));
+      if (!best || F > best.F * 1.001) best = { F, lines };
+      if (lines.length > n) break;
+    }
+    const F = best.F, lineH = gh * LEAD * F, top = margin + (ih - lineH * best.lines.length) / 2;
+    const cells = [];
+    let i = 0;
+    best.lines.forEach((line, ri) => {
+      let x = margin + (iw - line.w * F) / 2;
+      const y0 = top + ri * lineH;
+      for (const it of line.items) {
+        if (it.gap) { x += it.gap * F; continue; }
+        const ch = it.ch, m = metrics(ch), cw = adv(ch) * F;
+        cells.push({
+          ch, i, cx: x + cw / 2, cy: y0 + lineH / 2, p: params(st.seed, i, ch),
+          w: (m.l + m.r) / 100 * F, h: (m.a + m.d) / 100 * F,
+          box: { x, y: y0, w: cw, h: lineH }, // every layer must stay in here
+          rx: Math.floor(x), ry: Math.floor(y0), rw: Math.ceil(cw) + 2, rh: Math.ceil(lineH) + 2,
+        });
+        x += cw; i++;
+      }
+    });
+    return { cells, font: F, gw: 1, gh };
+  }
+
+  /* one layer of one letter. Normal: the solid letter shrinks to the centre. Variable: it slides to a spot,
+     with each layer lined up against that side of the outer letter, so it never pokes out of it. */
+  function layerAt(cell, i, N, twC, p) {
+    const e = Math.pow(i / (N - 1), cell.curve), tw = twC * p;
+    const s = 1 + (cell.send - 1) * e * p, ang = cell.rot * MAXROT * tw * e; // one scale for width and height: no stretching
+    const sx = s, sy = s, c = Math.abs(Math.cos(ang)), n = Math.abs(Math.sin(ang));
+    const hw = sx * cell.w / 2, hh = sy * cell.h / 2, ex = c * hw + n * hh, ey = n * hw + c * hh;
+    const dx = cell.ax * Math.max(0, cell.w / 2 - ex), dy = cell.ay * Math.max(0, cell.h / 2 - ey);
+    return { sx, sy, ang, dx, dy, ex, ey };
+  }
+  function fits(cell, N, tw) {
+    const b = cell.box;
+    for (const p of [.4, .7, 1]) for (let i = 1; i < N; i++) {
+      const t = layerAt(cell, i, N, tw, p), x = cell.cx + t.dx, y = cell.cy + t.dy;
+      if (x - t.ex < b.x || x + t.ex > b.x + b.w || y - t.ey < b.y || y + t.ey > b.y + b.h) return false;
+    }
+    return true;
+  }
+  // the most twist this letter can take before any layer leaves its space
+  function safeTwist(cell, N) {
+    if (fits(cell, N, 1)) return 1;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (fits(cell, N, mid)) lo = mid; else hi = mid; }
+    return lo;
+  }
+  function prepareCells(Lx) {
+    if (!Lx) return;
+    const send = .85 - eff.depth / 100 * .65;
+    const normal = st.style === 'normal';
+    for (const c of Lx.cells) {
+      c.rot = normal ? 1 : c.p.rot;
+      c.curve = normal ? 1 : c.p.curve;
+      c.send = normal ? send : clamp(send + c.p.dj * .07, .12, .95);
+      const a = normal ? [0, 0] : [c.p.mx, c.p.my];
+      c.ax = a[0]; c.ay = a[1];
+      c.safe = safeTwist(c, eff.layers);
+    }
+  }
+
+  /* limits, in this order: dot size from letter size, depth from dot size, layers from both, twist from everything */
+  const pitch = (W, g) => Math.max(4, 2 * Math.round(W / (300 - 2.6 * g) / 2)); // dots across the poster: 300 (fine) to 40 (coarse)
+  function computeLimits() {
+    const cells = L ? L.cells : [];
+    lim.grain = 100; lim.depth = 100; lim.layers = 20; lim.twist = 100;
+    if (cells.length && W) {
+      const gH = Math.min(...cells.map(c => c.h));
+      // a letter is at least 12 dots tall
+      lim.grain = clamp(Math.floor((300 - 12 * W / gH) / 2.6), 0, 100);
+      eff.grain = Math.min(want.grain, lim.grain);
+      const P = pitch(W, eff.grain);
+      // the solid letter is at least 5 dots tall
+      lim.depth = clamp(Math.floor((.78 - 5 * P / gH) / .65 * 100), 0, 100);
+      eff.depth = Math.min(want.depth, lim.depth);
+      // every layer steps in by at least one dot, so the steps stay visible
+      const travel = (1 - (.85 - .65 * eff.depth / 100 + .07)) * gH / 2;
+      lim.layers = clamp(Math.floor(1 + travel / (.7 * P)), 3, 20);
+      eff.layers = Math.min(want.layers, lim.layers);
+      // twist: stops before any layer of any letter leaves its own space
+      prepareCells(L);
+      lim.twist = clamp(Math.floor(100 * Math.min(...cells.map(c => c.safe))), 0, 100);
+    } else {
+      Object.assign(eff, { grain: want.grain, depth: want.depth, layers: want.layers });
+    }
+    eff.twist = Math.min(want.twist, lim.twist);
+    paintSliders();
+  }
+  function paintSliders() {
+    for (const id in RANGE) {
+      const el = $(id), [a, b] = RANGE[id];
+      el.value = eff[id];
+      el.style.setProperty('--f', ((lim[id] - a) / (b - a)).toFixed(4));
+      document.querySelector(`output[for=${id}]`).textContent = eff[id];
+      $(id + 'Lim').textContent = lim[id] < b ? `max ${lim[id]}` : '';
+    }
+  }
+
+  /* halftone tiles: a 45° screen (dots on the corners and centre of a square tile) */
+  const tileMaker = document.createElement('canvas').getContext('2d');
+  const patterns = new Map();
+  function pattern(P, shape, ink, c) {
+    const key = P + '|' + shape + '|' + ink + '|' + c;
+    let pat = patterns.get(key);
+    if (pat) return pat;
+    const t = document.createElement('canvas'); t.width = t.height = P;
+    const g = t.getContext('2d'); g.fillStyle = ink;
+    const pts = [[0, 0], [P, 0], [0, P], [P, P], [P / 2, P / 2]];
+    if (shape === 'round') {
+      const r = c <= .785 ? P * Math.sqrt(c / (2 * Math.PI)) : P * (.3536 + .1464 * (c - .785) / .215);
+      g.beginPath(); for (const [x, y] of pts) { g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2); } g.fill();
+    } else {
+      const u = c <= .5 ? Math.sqrt(c / 2) : 1 - Math.SQRT1_2 * Math.sqrt(1 - c); // side that gives coverage c
+      const a = P * u;
+      for (const [x, y] of pts) g.fillRect(x - a / 2, y - a / 2, a, a);
+    }
+    pat = tileMaker.createPattern(t, 'repeat');
+    if (patterns.size > 400) patterns.clear();
+    patterns.set(key, pat);
+    return pat;
+  }
+  const tone = (k, N) => Math.round((.1 + .68 * Math.pow(k / (N - 1), 1.15)) * 100) / 100;
+
+  const lookFor = W => ({ layers: eff.layers, twist: eff.twist / 100, shape: st.shape, ink: palette().ink, P: pitch(W, eff.grain) });
+
+  /* one letter: draw each copy as a mask, fill it with its dot tone, stack them outer to inner */
+  const mask = document.createElement('canvas'), mc = mask.getContext('2d');
+  function drawLetter(target, ox, oy, cell, L, look, p) {
+    const F = L.font, m = metrics(cell.ch), k = F / 100;
+    const gcx = (m.r - m.l) / 2 * k, gcy = (m.d - m.a) / 2 * k;
+    const { rx, ry, rw, rh } = cell, N = look.layers, tw = Math.min(look.twist, cell.safe);
+    if (mask.width < rw || mask.height < rh) { mask.width = Math.max(mask.width, rw); mask.height = Math.max(mask.height, rh); }
+    mc.font = font(F); mc.textAlign = 'left'; mc.textBaseline = 'alphabetic';
+    for (let i = 0; i < N; i++) {
+      const t = layerAt(cell, i, N, tw, p);
+      mc.globalCompositeOperation = 'source-over';
+      mc.setTransform(1, 0, 0, 1, 0, 0);
+      mc.clearRect(0, 0, rw, rh);
+      mc.translate(cell.cx - rx + t.dx, cell.cy - ry + t.dy);
+      mc.rotate(t.ang);
+      mc.scale(t.sx, t.sy);
+      mc.fillStyle = '#000';
+      mc.fillText(cell.ch, -gcx, -gcy);
+      mc.globalCompositeOperation = 'source-in';
+      if (i === N - 1) { mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = look.ink; mc.fillRect(0, 0, rw, rh); }
+      else { mc.setTransform(1, 0, 0, 1, -rx, -ry); mc.fillStyle = pattern(look.P, look.shape, look.ink, tone(i, N)); mc.fillRect(rx, ry, rw, rh); }
+      target.drawImage(mask, 0, 0, rw, rh, rx - ox, ry - oy, rw, rh);
+    }
+  }
+
+  function drawPaper(g, W, H, pal) {
+    g.clearRect(0, 0, W, H);
+    if (st.paper === 'clear') return;
+    g.fillStyle = pal.paper; g.fillRect(0, 0, W, H);
+    if (st.paper !== 'grid') return;
+    const step = W / 150, lw = Math.max(1, Math.round(W / 1600));
+    g.fillStyle = pal.grid;
+    for (let x = step; x < W; x += step) g.fillRect(Math.round(x), 0, lw, H);
+    for (let y = step; y < H; y += step) g.fillRect(0, Math.round(y), W, lw);
+  }
+
+  /* preview: each letter is cached; only letters that are still folding get redrawn */
+  let W = 0, H = 0, L = null, raf = 0, starts = [], prevChars = [];
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+  function frame() {
+    raf = 0;
+    const now = performance.now(), look = lookFor(W), pal = palette();
+    const lk = [look.layers, look.twist, eff.depth, look.shape, look.ink, look.P, st.style].join('|');
+    drawPaper(ctx, W, H, pal);
+    let busy = false;
+    for (const cell of (L ? L.cells : [])) {
+      let x = (now - (starts[cell.i] ?? -1e9)) / DUR;
+      x = x < 0 ? 0 : x > 1 ? 1 : x;
+      if (x < 1) busy = true;
+      const p = ease(x), key = lk + '|' + p.toFixed(3);
+      if (cell.key !== key) {
+        if (!cell.cv) { cell.cv = document.createElement('canvas'); cell.cv.width = cell.rw; cell.cv.height = cell.rh; }
+        const g = cell.cv.getContext('2d');
+        g.clearRect(0, 0, cell.rw, cell.rh);
+        drawLetter(g, cell.rx, cell.ry, cell, L, look, p);
+        cell.key = key;
+      }
+      ctx.drawImage(cell.cv, cell.rx, cell.ry);
+    }
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  function refresh() {
+    L = W && H ? layout(st.text, W, H) : null;
+    const t = st.text.trim();
+    canvas.setAttribute('aria-label', t ? `Poster spelling ${t} in folded halftone letters` : 'Empty poster');
+    computeLimits();
+    schedule();
+  }
+
+  let lastCss = '';
+  function resize() {
+    const cs = getComputedStyle(stage);
+    const pw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ph = narrow.matches ? innerHeight * .72 : stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const r = RATIO[st.format];
+    const w = Math.max(50, Math.floor(Math.min(pw, ph * r))), h = Math.floor(w / r);
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const sig = [w, h, dpr].join('x');
+    if (sig === lastCss) return;
+    lastCss = sig;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    W = canvas.width = Math.round(w * dpr); H = canvas.height = Math.round(h * dpr);
+    refresh();
+  }
+
+  /* letters that are new or changed fold in from a solid shape */
+  function markChanged(stagger) {
+    const chars = Array.from(st.text.replace(/\s+/g, '')), now = performance.now();
+    chars.forEach((c, i) => {
+      if (stagger != null) starts[i] = reduce ? -1e9 : now + stagger(i);
+      else if (prevChars[i] !== c) starts[i] = reduce ? -1e9 : now;
+    });
+    starts.length = chars.length; prevChars = chars;
+  }
+
+  /* controls */
+  textIn.addEventListener('input', () => { st.text = textIn.value; markChanged(); refresh(); });
+
+  for (const id in RANGE) $(id).addEventListener('input', e => {
+    let v = +e.target.value;
+    if (v > lim[id]) { v = lim[id]; e.target.value = v; } // the thumb stops at the limit
+    want[id] = v;
+    computeLimits(); schedule();
+  });
+
+  /* Style and where the solid letter goes */
+  const styleHint = $('styleHint');
+  function syncStyle() {
+    styleHint.textContent = st.style === 'normal'
+      ? 'Every letter twists the same set amount, chosen with Twist. The solid letter stays in the centre.'
+      : 'Each letter twists its own way and its solid letter lands somewhere different. Shuffle for new spots.';
+  }
+  const restyle = () => { syncStyle(); markChanged(i => i * 50); computeLimits(); schedule(); };
+  $('specimen').addEventListener('click', () => {
+    textIn.value = 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz 0123456789 &?!@#%*';
+    st.text = textIn.value; markChanged(i => i * 25); refresh();
+  });
+
+  document.querySelectorAll('.seg[data-key]').forEach(seg => {
+    const key = seg.dataset.key;
+    const sync = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st[key])));
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || st[key] === b.dataset.v) return;
+      st[key] = b.dataset.v; sync();
+      if (key === 'format') { lastCss = ''; resize(); }
+      else if (key === 'style') restyle();
+      else schedule();
+    });
+    sync();
+  });
+  syncStyle();
+
+  /* colour: each row has a swatch that opens the picker, and a hex field */
+  const PRESETS = ['#111111', '#ffffff', '#f4f3ef', '#e8b9bb', '#f0dfa6', '#bdcfb8', '#d4c8de', '#796378', '#42594d', '#765355'];
+  const rows = { ink: document.querySelector('.crow[data-key=ink]'), bg: document.querySelector('.crow[data-key=bg]') };
+  const field = key => rows[key].querySelector('.hex');
+  const picker = $('picker'), sv = $('sv'), svDot = $('svDot'), hue = $('hue'), presetBox = $('presets');
+  let active = null, hsv = { h: 0, s: 0, v: .07 }, dragging = false;
+
+  PRESETS.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.c = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', c.toUpperCase());
+    b.addEventListener('click', () => setColour(active, c));
+    presetBox.appendChild(b);
+  });
+  const presetBtns = [...presetBox.children];
+
+  const current = key => key === 'ink' ? st.ink : palette().paper;
+  function setColour(key, h, fromPicker) { if (!key) return; st[key] = h; syncColours(fromPicker); }
+  function syncColours(fromPicker) {
+    const pal = palette();
+    rows.ink.querySelector('.swatch').style.setProperty('--c', pal.ink);
+    rows.bg.querySelector('.swatch').style.setProperty('--c', pal.paper);
+    if (document.activeElement !== field('ink')) field('ink').value = st.ink.toUpperCase();
+    if (document.activeElement !== field('bg')) field('bg').value = st.bg ? st.bg.toUpperCase() : '';
+    if (active && !fromPicker) loadHsv();
+    if (active) paintPicker();
+    schedule();
+  }
+  function loadHsv() {
+    const n = hexToHsv(current(active));
+    if (n.s === 0 || n.v === 0) n.h = hsv.h; // greys have no hue; keep the last one
+    hsv = n;
+  }
+  function paintPicker() {
+    const cur = current(active);
+    sv.style.setProperty('--hue', Math.round(hsv.h));
+    svDot.style.left = hsv.s * 100 + '%'; svDot.style.top = (1 - hsv.v) * 100 + '%'; svDot.style.background = cur;
+    hue.value = Math.round(hsv.h);
+    sv.setAttribute('aria-valuenow', Math.round(hsv.v * 100));
+    sv.setAttribute('aria-valuetext', `Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`);
+    presetBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === cur && !(active === 'bg' && !st.bg))));
+    $('autoBg').hidden = active !== 'bg';
+    $('autoBg').setAttribute('aria-pressed', String(active === 'bg' && !st.bg));
+  }
+  function openPicker(key) {
+    active = active === key ? null : key;
+    for (const k of ['ink', 'bg']) {
+      rows[k].classList.toggle('on', active === k);
+      rows[k].querySelectorAll('[aria-controls]').forEach(b => b.setAttribute('aria-expanded', String(active === k)));
+    }
+    picker.hidden = !active;
+    if (active) { loadHsv(); paintPicker(); }
+  }
+  for (const key of ['ink', 'bg']) rows[key].querySelectorAll('.swatch, .cname').forEach(b => b.addEventListener('click', () => openPicker(key)));
+  $('donePick').addEventListener('click', () => openPicker(active));
+
+  const fromPicker = () => setColour(active, hsvToHex(hsv), true);
+  function svAt(e) {
+    const r = sv.getBoundingClientRect();
+    hsv.s = clamp((e.clientX - r.left) / r.width, 0, 1);
+    hsv.v = 1 - clamp((e.clientY - r.top) / r.height, 0, 1);
+    fromPicker();
+  }
+  sv.addEventListener('pointerdown', e => { dragging = true; sv.setPointerCapture(e.pointerId); svAt(e); });
+  sv.addEventListener('pointermove', e => { if (dragging) svAt(e); });
+  sv.addEventListener('pointerup', () => { dragging = false; });
+  sv.addEventListener('pointercancel', () => { dragging = false; });
+  sv.addEventListener('keydown', e => {
+    const step = e.shiftKey ? .1 : .02, k = { ArrowLeft: ['s', -step], ArrowRight: ['s', step], ArrowUp: ['v', step], ArrowDown: ['v', -step] }[e.key];
+    if (!k) return;
+    e.preventDefault(); hsv[k[0]] = clamp(hsv[k[0]] + k[1], 0, 1); fromPicker();
+  });
+  hue.addEventListener('input', () => { hsv.h = +hue.value; if (hsv.s === 0) hsv.s = 1; if (hsv.v === 0) hsv.v = 1; fromPicker(); });
+  $('autoBg').addEventListener('click', () => { st.bg = null; syncColours(); });
+  if ('EyeDropper' in window) {
+    $('eyedrop').hidden = false;
+    $('eyedrop').addEventListener('click', () => new EyeDropper().open().then(r => { const h = parseHex(r.sRGBHex, true); if (h) setColour(active, h); }).catch(() => {}));
+  }
+
+  for (const key of ['ink', 'bg']) {
+    const f = field(key);
+    f.addEventListener('input', () => {
+      const v = f.value.trim();
+      if (!v) { f.removeAttribute('aria-invalid'); if (key === 'bg') { st.bg = null; syncColours(); } return; }
+      const h = parseHex(v, false);
+      if (h) { f.removeAttribute('aria-invalid'); st[key] = h; syncColours(); }
+      else if (v.replace('#', '').length >= 6 || /[^#0-9a-f]/i.test(v)) f.setAttribute('aria-invalid', 'true');
+      else f.removeAttribute('aria-invalid');
+    });
+    const commit = () => {
+      const v = f.value.trim(), h = v ? parseHex(v, true) : null;
+      if (h) st[key] = h; else if (!v && key === 'bg') st.bg = null;
+      f.removeAttribute('aria-invalid');
+      f.blur(); syncColours();
+    };
+    f.addEventListener('change', commit);
+    f.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+    f.addEventListener('blur', () => { f.removeAttribute('aria-invalid'); syncColours(); });
+  }
+  $('swap').addEventListener('click', () => { const pal = palette(); st.ink = pal.paper; st.bg = pal.ink; syncColours(); });
+  $('bw').addEventListener('click', () => { st.ink = DEF_INK; st.bg = null; syncColours(); });
+
+  $('shuffle').addEventListener('click', () => {
+    st.seed = (Math.random() * 1e9) | 0;
+    markChanged(i => i * 60); refresh();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && active) { openPicker(active); return; }
+    // typing anywhere on the page goes into the word
+    if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,button,[contenteditable],[tabindex]')) return;
+    if (textIn.value.length >= textIn.maxLength) return;
+    e.preventDefault();
+    textIn.focus();
+    const end = textIn.value.length;
+    textIn.setRangeText(e.key, end, end, 'end');
+    textIn.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  const saveBtn = $('save');
+  saveBtn.addEventListener('click', () => {
+    saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+    setTimeout(() => {
+      const [EW, EH] = EXPORT[st.format];
+      const c = document.createElement('canvas'); c.width = EW; c.height = EH;
+      const g = c.getContext('2d'), EL = layout(st.text, EW, EH), look = lookFor(EW);
+      prepareCells(EL);
+      drawPaper(g, EW, EH, palette());
+      if (EL) for (const cell of EL.cells) drawLetter(g, 0, 0, cell, EL, look, 1);
+      c.toBlob(b => {
+        const a = document.createElement('a');
+        const slug = st.text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poster';
+        a.href = URL.createObjectURL(b); a.download = `buzzkill-${slug}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        saveBtn.disabled = false; saveBtn.textContent = 'Download PNG';
+      }, 'image/png');
+    }, 30);
+  });
+
+
+  /* ---------- record: MP4 from the canvas, GIF encoded frame by frame while you play ---------- */
+  const recBtn = $('rec'), recBox = $('recbox'), recVideo = $('recVideo'), recInfo = $('recInfo');
+  const GIF_FPS = 12, GIF_W = 520, MAX_S = 30;
+  let rec = null, last = null;
+  const slugOf = () => st.text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poster';
+  const pickType = () => ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const download = (blob, name) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+
+  // GIF: 256 colours running from paper to ink, since every pixel here is a blend of those two
+  function lzw(ix, minBits) {
+    const out = [], clear = 1 << minBits, eoi = clear + 1;
+    let size = minBits + 1, next = eoi + 1, dict = new Map(), cur = 0, nbits = 0;
+    const put = c => { cur |= c << nbits; nbits += size; while (nbits >= 8) { out.push(cur & 255); cur >>>= 8; nbits -= 8; } };
+    put(clear);
+    let w = ix[0];
+    for (let i = 1; i < ix.length; i++) {
+      const k = ix[i], key = w * 4096 + k, hit = dict.get(key);
+      if (hit !== undefined) { w = hit; continue; }
+      put(w);
+      if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; }
+      else { put(clear); dict = new Map(); size = minBits + 1; next = eoi + 1; }
+      w = k;
+    }
+    put(w); put(eoi); if (nbits) out.push(cur & 255);
+    const blocks = [minBits];
+    for (let i = 0; i < out.length; i += 255) { const n = Math.min(255, out.length - i); blocks.push(n); for (let j = 0; j < n; j++) blocks.push(out[i + j]); }
+    blocks.push(0);
+    return new Uint8Array(blocks);
+  }
+  function gifFile(g) {
+    const head = [], w16 = v => head.push(v & 255, v >> 8);
+    head.push(...[...'GIF89a'].map(c => c.charCodeAt(0))); w16(g.w); w16(g.h); head.push(0xF7, 0, 0);
+    for (let i = 0; i < 256; i++) { const t = i / 255; head.push(...g.a.map((v, k) => Math.round(v + (g.b[k] - v) * t))); }
+    head.push(0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0);
+    const parts = [new Uint8Array(head)];
+    g.frames.forEach((f, n) => {
+      // each frame stays up until the next one was captured, so the GIF plays at real speed
+      const d = Math.max(2, Math.round(((g.times[n + 1] ?? g.end) - g.times[n]) / 10));
+      parts.push(new Uint8Array([0x21, 0xF9, 4, 0, d & 255, d >> 8, 0, 0, 0x2C, 0, 0, 0, 0, g.w & 255, g.w >> 8, g.h & 255, g.h >> 8, 0]), f);
+    });
+    parts.push(new Uint8Array([0x3B]));
+    return new Blob(parts, { type: 'image/gif' });
+  }
+
+
+  /* ---------- where recordings go: a folder picked once (portfolio/work/buzzkill/assets), remembered ---------- */
+  const canPick = 'showDirectoryPicker' in window;
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const o = indexedDB.open('buzzkill', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onsuccess = () => { const t = o.result.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); };
+    o.onerror = () => rej(o.error);
+  });
+  let dir = null;
+  const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms); };
+  const showWhere = () => { $('recWhere').textContent = dir ? `Saving to ${dir.name}/` : canPick ? 'Record captures only the poster as you play with it, not the page. Pick your buzzkill/assets folder once; every take saves there when you stop.' : 'This browser can’t save into a folder, so recordings go to Downloads.'; $('recFolder').textContent = dir ? 'Change' : 'Pick folder'; $('recFolder').hidden = !canPick; };
+  async function pickFolder() {
+    try { dir = await showDirectoryPicker({ id: 'buzzkill-assets', mode: 'readwrite' }); await idb('readwrite', s => s.put(dir, 'dir')); showWhere(); return true; }
+    catch { return false; }
+  }
+  async function ensureFolder() { // called from a click, so the browser can ask for permission
+    if (!canPick) return true;
+    if (dir && (await dir.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+    if (dir && (await dir.requestPermission({ mode: 'readwrite' })) === 'granted') return true;
+    return pickFolder();
+  }
+  if (canPick) idb('readonly', s => s.get('dir')).then(h => { if (h) dir = h; showWhere(); }).catch(showWhere); else showWhere();
+  $('recFolder').addEventListener('click', pickFolder);
+  async function saveTake(take) {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const base = `buzzkill-${slugOf()}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    toast('Saving…', 60000);
+    await new Promise(r => setTimeout(r, 30));
+    const files = [[`${base}.${take.ext}`, take.blob], [`${base}.gif`, gifFile(take.gif)]];
+    try {
+      if (!dir) throw 0;
+      for (const [name, blob] of files) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); }
+      toast(`Saved ${base}.${take.ext} and .gif to ${dir.name}/`);
+    } catch {
+      for (const [name, blob] of files) download(blob, name);
+      toast('Saved to Downloads');
+    }
+  }
+  function startRec() {
+    const pal = palette(), a = rgb(pal.paper), b = rgb(pal.ink);
+    const sc = Math.min(1, GIF_W / W), gw = Math.round(W * sc) & ~1, gh = Math.round(H * sc) & ~1;
+    const small = document.createElement('canvas'); small.width = gw; small.height = gh;
+    const sg = small.getContext('2d', { willReadFrequently: true });
+    const out = document.createElement('canvas'); out.width = W & ~1; out.height = H & ~1;
+    const og = out.getContext('2d');
+    const dv = b.map((v, k) => v - a[k]), dd = dv.reduce((s, v) => s + v * v, 0) || 1;
+    const gif = { w: gw, h: gh, a, b, frames: [], times: [], end: 0 };
+    const stream = out.captureStream(30), type = pickType(), chunks = [];
+    const mr = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 });
+    mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+    let lastGif = -1e9, t0 = performance.now(), tick = 0;
+    const loop = now => {
+      if (!rec) return;
+      og.fillStyle = pal.paper; og.fillRect(0, 0, out.width, out.height); og.drawImage(canvas, 0, 0);
+      if (now - lastGif >= 1000 / GIF_FPS - 4) {
+        lastGif = now;
+        sg.drawImage(out, 0, 0, gw, gh);
+        const px = sg.getImageData(0, 0, gw, gh).data, ix = new Uint8Array(gw * gh);
+        for (let i = 0, j = 0; j < ix.length; i += 4, j++) {
+          const t = ((px[i] - a[0]) * dv[0] + (px[i + 1] - a[1]) * dv[1] + (px[i + 2] - a[2]) * dv[2]) / dd;
+          ix[j] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
+        }
+        gif.frames.push(lzw(ix, 8)); gif.times.push(now);
+      }
+      const secs = (now - t0) / 1000;
+      if (++tick % 6 === 0) recBtn.querySelector('span').textContent = `Stop · ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+      if (secs >= MAX_S) return stopRec();
+      requestAnimationFrame(loop);
+    };
+    mr.onstop = () => {
+      const blob = new Blob(chunks, { type: type.split(';')[0] });
+      gif.end = performance.now();
+      last = { blob, gif, ext: type.includes('mp4') ? 'mp4' : 'webm', secs: (performance.now() - t0) / 1000 };
+      saveTake(last);
+    };
+    mr.start(250);
+    rec = { mr };
+    recBtn.setAttribute('aria-pressed', 'true'); recBtn.querySelector('span').textContent = 'Stop · 0:00';
+    requestAnimationFrame(loop);
+  }
+  function stopRec() {
+    if (!rec) return;
+    const r = rec; rec = null; r.mr.stop();
+    recBtn.setAttribute('aria-pressed', 'false'); recBtn.querySelector('span').textContent = 'Record poster';
+  }
+  function showRec() {
+    if (recVideo.src) URL.revokeObjectURL(recVideo.src);
+    recVideo.src = URL.createObjectURL(last.blob);
+    recInfo.textContent = `${last.secs.toFixed(1)}s · ${last.gif.frames.length} GIF frames`;
+    $('recMp4').textContent = last.ext === 'mp4' ? 'Save MP4' : 'Save video (WebM)';
+    $('recNote').textContent = last.ext === 'mp4'
+      ? 'Save it both ways and pick the one that looks best in your portfolio. MP4 is smaller and sharper; GIF plays anywhere.'
+      : 'This browser can only record WebM, not MP4. Chrome or Safari can save MP4. GIF works everywhere.';
+    recBox.hidden = false; $('recMp4').focus();
+  }
+  const closeRec = () => { recBox.hidden = true; recVideo.pause(); };
+  recBtn.addEventListener('click', async () => {
+    if (rec) return stopRec();
+    if (!window.MediaRecorder || !canvas.captureStream) { alert('This browser cannot record. Try Chrome or Safari.'); return; }
+    if (!(await ensureFolder())) return toast('Pick a folder to save recordings into');
+    startRec();
+  });
+  $('recMp4').addEventListener('click', () => download(last.blob, `buzzkill-${slugOf()}.${last.ext}`));
+  $('recGif').addEventListener('click', () => {
+    const btn = $('recGif'); btn.disabled = true; btn.textContent = 'Saving…';
+    setTimeout(() => { download(gifFile(last.gif), `buzzkill-${slugOf()}.gif`); btn.disabled = false; btn.textContent = 'Save GIF'; }, 30);
+  });
+  $('recDiscard').addEventListener('click', closeRec);
+  recBox.addEventListener('click', e => { if (e.target === recBox) closeRec(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !recBox.hidden) closeRec(); });
+
+
+  /* ?demo (the case-study cover): cycle the five cans on their own colours until someone types; a click shuffles */
+  if (Q.has('demo')) {
+    const CANS = [['BUZZ KILL', '#d4c8de'], ['REDLINE', '#e8b9bb'], ['OVERCLOCK', '#f0dfa6'], ['IDLE', '#bdcfb8'], ['STANDBY', '#cfc3e0'], ['COAST', '#f5cfae']];
+    let k = 0, typed = false;
+    const show = () => { const [w, bg] = CANS[k]; textIn.value = w; st.bg = bg; syncColours(); textIn.dispatchEvent(new Event('input')); };
+    const timer = setInterval(() => { if (typed) return clearInterval(timer); k = (k + 1) % CANS.length; show(); }, 3400);
+    document.addEventListener('keydown', e => { if (e.key.length === 1 && !typed) { typed = true; textIn.value = ''; } }, true);
+    $('stage').addEventListener('click', () => $('shuffle').click());
+    $('stage').style.cursor = 'pointer';
+  }
+  // ?replay=ms: fold the letters in again every few seconds (for embeds)
+  if (Q.has('replay')) setInterval(() => { markChanged(i => i * 40); refresh(); }, +Q.get('replay') || 4500);
+  /* start once the heavy face is in, so letters are measured with the right shapes */
+  syncColours();
+  paintSliders();
+  const fontReady = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load('900 100px BuzzHeavy', 'BUZZKILL'), new Promise(r => setTimeout(r, 2500))]).catch(() => {})
+    : Promise.resolve();
+  fontReady.then(() => {
+    metricCache = new Map();
+    markChanged(i => 250 + i * 90);
+    new ResizeObserver(resize).observe(stage);
+    addEventListener('resize', resize);
+    resize();
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { metricCache = new Map(); refresh(); });
+  });
+})();
+</script>
+</body>
+</html>

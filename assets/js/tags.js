@@ -76,7 +76,7 @@
   };
   var MAP={'creative coding':'code','computational design':'code','interaction design':'cursor','data visualization':'chart',
     'brand identity':'spark','visual identity':'eye','web design':'browser','digital design':'monitor','editorial design':'page',
-    'zine':'book','campaign design':'megaphone','social art direction':'heart','packaging':'box','packaging design':'box',
+    'zine':'book','campaign design':'megaphone','social art direction':'heart','packaging':'box','type design':'pencil','packaging design':'box',
     'generative design':'particles','product design':'phone','print design':'printer','poster design':'poster',
     'motion design':'play','visual system':'grid','prototyping':'flow','merchandise':'tee','information architecture':'tree',
     'illustration':'pencil','ai':'ai'};
